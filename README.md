@@ -6,7 +6,9 @@ It's an exact search, not a heuristic. Picking engineers and ordering the trip a
 
 ## Using it
 
-It's one HTML file with everything built in. No install, no server, no account.
+**Use it online:** https://claviger.github.io/elite-engineer-router/
+
+Or keep your own copy. It's one HTML file with everything built in. No install, no server, no account.
 
 1. Download [`engineer-router.html`](engineer-router.html) (on GitHub, the **Download raw file** button above the file contents).
 2. Open it in any modern browser.

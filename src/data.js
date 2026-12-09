@@ -3,71 +3,56 @@
 // Engineers and grades: transcribed from Inara's "All engineers / Ship modules" page (inara.cz/elite/engineers/),
 // printed 2026-12-08. The grade is the highest grade that engineer offers for that module.
 // Coordinates: EDSM (www.edsm.net/api-v1/system), cross-checked against edtools.cc/dist.
-// Blueprint (pattern) names and their max grades: EDSY (github.com/taleden/EDSY), cross-checked against
-// Coriolis (github.com/EDCD/coriolis-data). Pre-engineered-only and Guardian tech broker blueprints are left out.
-// Where neither source lists the blueprints for a module, it gets one generic "A specific blueprint" pattern.
 (function (root) {
-  const P = (name, max = 5) => ({ name, max });
-  const WEAPON = ['Efficient', 'Lightweight', 'Long Range', 'Overcharged', 'Short Range', 'Sturdy'];
-  const RAPID = ['Efficient', 'Focused', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
-  const BALLISTIC = ['Efficient', 'High Capacity', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
-  const EXPLOSIVE = ['High Capacity', 'Lightweight', 'Rapid Fire', 'Sturdy'];
-  const SCANNER = ['Fast Scan', 'Lightweight', 'Long Range', 'Reinforced', 'Shielded', 'Wide Angle'];
-  const MISC = ['Lightweight', 'Reinforced', 'Shielded'];
-  const LAUNCHER = [P('Ammo Capacity', 1), ...MISC.map(n => P(n))];
-  const ARMOUR = ['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Lightweight', 'Thermal Resistant'];
-  const GENERIC = [P('A specific blueprint')];
-  const ps = names => names.map(n => (typeof n === 'string' ? P(n) : n));
-
-  // key: [display name, category, patterns]
+  // key: [display name, category]
   const MODULES = {
-    beam: ['Beam Laser', 'Weapons', ps(WEAPON)],
-    burst: ['Burst Laser', 'Weapons', ps(RAPID)],
-    pulse: ['Pulse Laser', 'Weapons', ps(RAPID)],
-    cannon: ['Cannon', 'Weapons', ps(BALLISTIC)],
-    frag: ['Fragment Cannon', 'Weapons', ps(['Double Shot', 'Efficient', 'High Capacity', 'Lightweight', 'Overcharged', 'Rapid Fire', 'Sturdy'])],
-    mc: ['Multi-cannon', 'Weapons', ps(BALLISTIC)],
-    plasma: ['Plasma Accelerator', 'Weapons', ps(RAPID)],
-    rail: ['Rail Gun', 'Weapons', ps(['High Capacity', 'Lightweight', 'Long Range', 'Short Range', 'Sturdy'])],
-    missile: ['Missile Rack', 'Weapons', ps(EXPLOSIVE)],
-    seeker: ['Seeker Missile Rack', 'Weapons', ps(EXPLOSIVE)],
-    torpedo: ['Torpedo Pylon', 'Weapons', ps(['Lightweight', 'Sturdy'])],
-    mine: ['Mine Launcher', 'Weapons', ps(EXPLOSIVE)],
-    ggauss: ['Guardian Gauss Cannon', 'Weapons', GENERIC],
-    gplasma: ['Guardian Plasma Charger', 'Weapons', GENERIC],
-    gshard: ['Guardian Shard Cannon', 'Weapons', GENERIC],
-    abrasion: ['Abrasion Blaster', 'Mining tools', GENERIC],
-    enzyme: ['Enzyme Missile Rack', 'Mining tools', GENERIC],
-    mininglaser: ['Mining Laser', 'Mining tools', ps(['Long Range'])],
-    sb: ['Shield Booster', 'Utility', ps(['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Resistance Augmented', 'Thermal Resistant'])],
-    chaff: ['Chaff Launcher', 'Utility', LAUNCHER],
-    ecm: ['Electronic Countermeasure', 'Utility', ps(MISC)],
-    heatsink: ['Heat Sink Launcher', 'Utility', LAUNCHER],
-    pointdefence: ['Point Defence', 'Utility', LAUNCHER],
-    fsws: ['Frame Shift Wake Scanner', 'Utility', ps(SCANNER)],
-    kws: ['Kill Warrant Scanner', 'Utility', ps(SCANNER)],
-    manifest: ['Manifest Scanner', 'Utility', ps(SCANNER)],
-    armour: ['Armour', 'Core internals', ps(ARMOUR)],
-    pp: ['Power Plant', 'Core internals', ps(['Armoured', 'Low Emissions', 'Overcharged'])],
-    thrusters: ['Thrusters', 'Core internals', ps(['Clean Tuning', 'Dirty Tuning', 'Strengthening'])],
-    fsd: ['Frame Shift Drive', 'Core internals', ps(['Faster Boot Sequence', 'Increased Range', 'Shielded'])],
-    lifesupport: ['Life Support', 'Core internals', ps(MISC)],
-    pd: ['Power Distributor', 'Core internals', ps(['Charge Enhanced', 'Engine Focused', 'High Charge Capacity', 'Shielded', 'System Focused', 'Weapon Focused'])],
-    sensors: ['Sensors', 'Core internals', ps(['Lightweight', 'Long Range', 'Wide Angle'])],
-    sg: ['Shield Generator', 'Optional internals', ps(['Enhanced Low Power', 'Kinetic Resistant', 'Reinforced', 'Thermal Resistant'])],
-    scb: ['Shield Cell Bank', 'Optional internals', [P('Rapid Charge', 4), P('Specialised', 4)]],
-    hrp: ['Hull Reinforcement Package', 'Optional internals', ps(ARMOUR)],
-    mrp: ['Module Reinforcement Package', 'Optional internals', ps(['Heavy Duty'])],
-    fsdi: ['Frame Shift Drive Interdictor', 'Optional internals', ps(['Expanded Capture Arc', 'Longer Range'])],
-    afmu: ['Auto Field-Maintenance Unit', 'Optional internals', ps(['Shielded'])],
-    fuelscoop: ['Fuel Scoop', 'Optional internals', ps(['Scoop Rate Enhanced', 'Shielded'])],
-    refinery: ['Refinery', 'Optional internals', ps(['Shielded'])],
-    cargo: ['Cargo Rack', 'Optional internals', [P('Extended Cargo Rack', 4)]],
-    dss: ['Detailed Surface Scanner', 'Optional internals', ps(['Expanded Radius', 'Long Range'])],
-    collector: ['Collector Limpet Controller', 'Limpet controllers', ps(MISC)],
-    fueltransfer: ['Fuel Transfer Limpet Controller', 'Limpet controllers', ps(MISC)],
-    hatchbreaker: ['Hatch Breaker Limpet Controller', 'Limpet controllers', ps(MISC)],
-    prospector: ['Prospector Limpet Controller', 'Limpet controllers', ps(MISC)],
+    beam: ['Beam Laser', 'Weapons'],
+    burst: ['Burst Laser', 'Weapons'],
+    pulse: ['Pulse Laser', 'Weapons'],
+    cannon: ['Cannon', 'Weapons'],
+    frag: ['Fragment Cannon', 'Weapons'],
+    mc: ['Multi-cannon', 'Weapons'],
+    plasma: ['Plasma Accelerator', 'Weapons'],
+    rail: ['Rail Gun', 'Weapons'],
+    missile: ['Missile Rack', 'Weapons'],
+    seeker: ['Seeker Missile Rack', 'Weapons'],
+    torpedo: ['Torpedo Pylon', 'Weapons'],
+    mine: ['Mine Launcher', 'Weapons'],
+    ggauss: ['Guardian Gauss Cannon', 'Weapons'],
+    gplasma: ['Guardian Plasma Charger', 'Weapons'],
+    gshard: ['Guardian Shard Cannon', 'Weapons'],
+    abrasion: ['Abrasion Blaster', 'Mining tools'],
+    enzyme: ['Enzyme Missile Rack', 'Mining tools'],
+    mininglaser: ['Mining Laser', 'Mining tools'],
+    sb: ['Shield Booster', 'Utility'],
+    chaff: ['Chaff Launcher', 'Utility'],
+    ecm: ['Electronic Countermeasure', 'Utility'],
+    heatsink: ['Heat Sink Launcher', 'Utility'],
+    pointdefence: ['Point Defence', 'Utility'],
+    fsws: ['Frame Shift Wake Scanner', 'Utility'],
+    kws: ['Kill Warrant Scanner', 'Utility'],
+    manifest: ['Manifest Scanner', 'Utility'],
+    armour: ['Armour', 'Core internals'],
+    pp: ['Power Plant', 'Core internals'],
+    thrusters: ['Thrusters', 'Core internals'],
+    fsd: ['Frame Shift Drive', 'Core internals'],
+    lifesupport: ['Life Support', 'Core internals'],
+    pd: ['Power Distributor', 'Core internals'],
+    sensors: ['Sensors', 'Core internals'],
+    sg: ['Shield Generator', 'Optional internals'],
+    scb: ['Shield Cell Bank', 'Optional internals'],
+    hrp: ['Hull Reinforcement Package', 'Optional internals'],
+    mrp: ['Module Reinforcement Package', 'Optional internals'],
+    fsdi: ['Frame Shift Drive Interdictor', 'Optional internals'],
+    afmu: ['Auto Field-Maintenance Unit', 'Optional internals'],
+    fuelscoop: ['Fuel Scoop', 'Optional internals'],
+    refinery: ['Refinery', 'Optional internals'],
+    cargo: ['Cargo Rack', 'Optional internals'],
+    dss: ['Detailed Surface Scanner', 'Optional internals'],
+    collector: ['Collector Limpet Controller', 'Limpet controllers'],
+    fueltransfer: ['Fuel Transfer Limpet Controller', 'Limpet controllers'],
+    hatchbreaker: ['Hatch Breaker Limpet Controller', 'Limpet controllers'],
+    prospector: ['Prospector Limpet Controller', 'Limpet controllers'],
   };
 
   // [name, region, system, base, [x, y, z], { module: max grade }]
@@ -125,7 +110,7 @@
   ];
 
   const data = {
-    modules: Object.entries(MODULES).map(([key, [name, cat, patterns]]) => ({ key, name, cat, patterns })),
+    modules: Object.entries(MODULES).map(([key, [name, cat]]) => ({ key, name, cat })),
     engineers: ENGINEERS.map(([name, region, system, base, xyz, grades], i) => ({ id: i, name, region, system, base, xyz, grades })),
     categories: ['Weapons', 'Utility', 'Core internals', 'Optional internals', 'Limpet controllers', 'Mining tools'],
   };

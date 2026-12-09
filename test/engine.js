@@ -19,28 +19,28 @@ t('every engineer module exists and every module has an engineer', () => {
 });
 
 t('grade thresholds', () => {
-  assert.strictEqual(E.requiredGrade(data, mod('fsd'), ''), 1);
-  assert.strictEqual(E.requiredGrade(data, mod('fsd'), 'Increased Range'), 5);
-  assert.strictEqual(E.requiredGrade(data, mod('scb'), 'Specialised'), 3); // Lori Jameson G3 is the Bubble's best
-  assert.strictEqual(E.requiredGrade(data, mod('fsdi'), 'Longer Range'), 4); // Bris Dekker
-  assert.strictEqual(E.requiredGrade(data, mod('afmu'), 'Shielded'), 4); // Lori; Petra's G5 is in Colonia
-  assert.strictEqual(E.requiredGrade(data, mod('chaff'), 'Ammo Capacity'), 1);
-  assert.strictEqual(E.requiredGrade(data, mod('ggauss'), 'A specific blueprint'), 1);
+  assert.strictEqual(E.requiredGrade(data, mod('fsd'), false), 1);
+  assert.strictEqual(E.requiredGrade(data, mod('fsd'), true), 5);
+  assert.strictEqual(E.requiredGrade(data, mod('scb'), true), 3); // Lori Jameson G3 is the Bubble's best
+  assert.strictEqual(E.requiredGrade(data, mod('fsdi'), true), 4); // Bris Dekker
+  assert.strictEqual(E.requiredGrade(data, mod('afmu'), true), 4); // Lori; Petra's G5 is in Colonia
+  assert.strictEqual(E.requiredGrade(data, mod('cargo'), true), 4);
+  assert.strictEqual(E.requiredGrade(data, mod('ggauss'), true), 1); // Ram Tah G1 only
 });
 
 t('eligibility respects unlocked engineers', () => {
-  const [r] = E.requirements(data, [{ key: 'fsd', pattern: 'Increased Range' }], all);
+  const [r] = E.requirements(data, [{ key: 'fsd', g5: true }], all);
   const names = r.eligible.map(id => data.engineers[id].name).sort();
   assert.deepStrictEqual(names, ['Elvira Martuuk', 'Felicity Farseer', 'Mel Brandon']);
   const bubble = new Set(data.engineers.filter(e => e.region === 'Bubble').map(e => e.id));
-  const [s] = E.requirements(data, [{ key: 'scb', pattern: 'Rapid Charge' }], bubble);
+  const [s] = E.requirements(data, [{ key: 'scb', g5: true }], bubble);
   assert.deepStrictEqual(s.eligible.map(id => data.engineers[id].name), ['Lori Jameson']);
-  const [any] = E.requirements(data, [{ key: 'scb', pattern: '' }], bubble);
+  const [any] = E.requirements(data, [{ key: 'scb', g5: false }], bubble);
   assert.deepStrictEqual(any.eligible.map(id => data.engineers[id].name).sort(), ['Elvira Martuuk', 'Lori Jameson']);
 });
 
 t('known route: FSD G5 from Sol goes to Felicity Farseer', () => {
-  const reqs = E.requirements(data, [{ key: 'fsd', pattern: 'Increased Range' }], all);
+  const reqs = E.requirements(data, [{ key: 'fsd', g5: true }], all);
   const res = E.solve(data, [0, 0, 0], reqs);
   assert.strictEqual(data.engineers[res.stops[0].engineer].name, 'Felicity Farseer');
   assert(res.optimal);
@@ -49,7 +49,7 @@ t('known route: FSD G5 from Sol goes to Felicity Farseer', () => {
 
 t('missing requirements are reported, not routed', () => {
   const colonia = new Set(data.engineers.filter(e => e.region === 'Colonia').map(e => e.id));
-  const reqs = E.requirements(data, [{ key: 'cargo', pattern: 'Extended Cargo Rack' }, { key: 'fsd', pattern: '' }], colonia);
+  const reqs = E.requirements(data, [{ key: 'cargo', g5: true }, { key: 'fsd', g5: false }], colonia);
   const res = E.solve(data, eng('Mel Brandon').xyz, reqs);
   assert.deepStrictEqual(res.missing.map(r => r.key), ['cargo']);
   assert.strictEqual(res.stops.length, 1);
@@ -83,8 +83,7 @@ t('solver matches brute force on random cases, several stop costs', () => {
     while (picks.length < n) {
       const k = keys[Math.floor(rnd() * keys.length)];
       if (picks.some(p => p.key === k)) continue;
-      const pats = mod(k).patterns;
-      picks.push({ key: k, pattern: rnd() < 0.5 ? '' : pats[Math.floor(rnd() * pats.length)].name });
+      picks.push({ key: k, g5: rnd() < 0.5 });
     }
     const starts = [[0, 0, 0], [-9530, -910, 19810], [100, -50, 30], [351.97, -373.47, -711.09], [-150, 40, -60]];
     const start = starts[Math.floor(rnd() * starts.length)];
@@ -111,7 +110,7 @@ t('solver matches brute force on random cases, several stop costs', () => {
 
 t('stop cost: Colonia only when stops are worth any distance', () => {
   // From Sol, FSD and thrusters G5. Mel Brandon does both, but she is in Colonia; the Bubble needs two engineers.
-  const picks = [{ key: 'fsd', pattern: 'Increased Range' }, { key: 'thrusters', pattern: 'Dirty Tuning' }];
+  const picks = [{ key: 'fsd', g5: true }, { key: 'thrusters', g5: true }];
   const reqs = E.requirements(data, picks, all);
   const names = P => E.solve(data, [0, 0, 0], reqs, { stopCost: P }).stops.map(x => data.engineers[x.engineer].name);
   assert.deepStrictEqual(names(Infinity), ['Mel Brandon']);
@@ -123,13 +122,13 @@ t('stop cost: Colonia only when stops are worth any distance', () => {
 t('stop cost 1000 picks one engineer over two nearby ones in the Bubble', () => {
   // Shield generator G5 + DSS G5: Lei Cheung does both; the distance-only route may split them.
   const bubble = new Set(data.engineers.filter(e => e.region === 'Bubble').map(e => e.id));
-  const reqs = E.requirements(data, [{ key: 'sg', pattern: 'Reinforced' }, { key: 'dss', pattern: 'Expanded Radius' }, { key: 'sensors', pattern: 'Long Range' }], bubble);
+  const reqs = E.requirements(data, [{ key: 'sg', g5: true }, { key: 'dss', g5: true }, { key: 'sensors', g5: true }], bubble);
   const r = E.solve(data, [0, 0, 0], reqs, { stopCost: 1000 });
   assert.deepStrictEqual(r.stops.map(x => data.engineers[x.engineer].name), ['Lei Cheung']);
 });
 
-t('big case finishes in time: every module with a pattern, all engineers', () => {
-  const picks = data.modules.map(m => ({ key: m.key, pattern: m.patterns[0].name }));
+t('big case finishes in time: every module at G5, all engineers', () => {
+  const picks = data.modules.map(m => ({ key: m.key, g5: true }));
   for (const P of [Infinity, 1000, 250, 0]) {
     const t0 = Date.now();
     const res = E.solve(data, [0, 0, 0], E.requirements(data, picks, all), { stopCost: P });

@@ -16,25 +16,22 @@
   }
 
   // Grade an engineer must offer for this pick.
-  // Any pattern: just the experimental effect, which every engineer who works on the module can apply, so grade 1.
-  // A specific pattern: G5, capped at the pattern's own max grade and at the best grade available in the Bubble.
-  function requiredGrade(data, mod, pattern) {
-    if (!pattern) return 1;
-    const p = mod.patterns.find(x => x.name === pattern);
-    const cap = p ? p.max : 5;
-    const bb = bubbleBest(data, mod.key) || cap;
-    return Math.max(1, Math.min(5, cap, bb));
+  // Experimental: just the experimental effect, which every engineer who works on the module can apply, so grade 1.
+  // Grade 5: G5, or the best grade any Bubble engineer offers when nobody in the Bubble reaches G5.
+  function requiredGrade(data, mod, g5) {
+    if (!g5) return 1;
+    return Math.max(1, Math.min(5, bubbleBest(data, mod.key) || 5));
   }
 
-  // picks: [{ key, pattern }] (pattern '' means Any). enabled: Set of engineer ids the player can use.
+  // picks: [{ key, g5 }] (g5 false means experimental only). enabled: Set of engineer ids the player can use.
   function requirements(data, picks, enabled) {
     const byKey = Object.fromEntries(data.modules.map(m => [m.key, m]));
     return picks.filter(p => byKey[p.key]).map(p => {
       const mod = byKey[p.key];
-      const grade = requiredGrade(data, mod, p.pattern);
+      const grade = requiredGrade(data, mod, !!p.g5);
       const can = data.engineers.filter(e => (e.grades[mod.key] || 0) >= grade);
       return {
-        key: mod.key, name: mod.name, pattern: p.pattern || '', grade,
+        key: mod.key, name: mod.name, g5: !!p.g5, grade,
         eligible: can.filter(e => enabled.has(e.id)).map(e => e.id),
         anywhere: can.map(e => e.id),
       };

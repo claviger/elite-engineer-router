@@ -25,10 +25,10 @@ Everyone is ticked by default. Untick the engineers you haven't unlocked. **Bubb
 
 ### 3. Modules to engineer
 
-Tick each module you want engineered and pick a blueprint for it:
+Tick each module you want engineered and choose what it needs:
 
-- **A blueprint** means you want that blueprint taken to G5, so only engineers who offer the module at G5 count.
-- **Any** means the module already has its blueprint and only needs an experimental effect. Any engineer who works on that module can apply one, at any grade.
+- **Grade 5** means only engineers who offer that module at G5 count. Which blueprint you want doesn't matter, since an engineer's grade for a module is the same for every blueprint.
+- **Experimental** means the module is already at G5 and only needs an experimental effect. Any engineer who works on that module can apply one, at any grade.
 
 A few modules don't reach G5 at any Bubble engineer. For those, the best Bubble grade is good enough:
 
@@ -37,10 +37,10 @@ A few modules don't reach G5 at any Bubble engineer. For those, the best Bubble 
 | Shield Cell Bank | G3 | Lori Jameson |
 | FSD Interdictor | G4 | Colonel Bris Dekker |
 | AFMU, Fuel Scoop, Life Support, Refinery | G4 | Lori Jameson |
-| Cargo Rack (Extended) | G4 | Bill Turner, Ram Tah, Tiana Fortune |
+| Cargo Rack | G4 | Bill Turner, Ram Tah, Tiana Fortune |
 | Guardian Gauss / Plasma / Shard | G1 | Ram Tah |
 
-Colonia engineers count whenever they meet the same bar. Launcher "Ammo Capacity" blueprints only go to G1, so G1 is enough for those.
+Colonia engineers count whenever they meet the same bar.
 
 ### The route
 
@@ -58,14 +58,13 @@ When fewer engineers could do the job but the trip isn't worth it at your settin
 
 - Distances are straight-line light years between systems, the same numbers edtools.cc/dist gives. Your actual trip depends on your jump range and on how far each engineer's base is from the arrival star.
 - It doesn't track materials or unlock requirements.
-- It assumes an engineer's grade for a module applies to every blueprint of that module. That's true in the data I checked (EDSY and Coriolis), apart from launcher Ammo Capacity, which tops out at G1 everywhere.
+- It assumes an engineer's grade for a module applies to every blueprint of that module. That's true in the blueprint data I checked (EDSY and Coriolis). The one oddity is the launcher Ammo Capacity blueprint, which only goes to G1 anywhere.
 - Odyssey on-foot engineers and suit/weapon engineering are out of scope.
 
 ## Data
 
 - **Engineers and grades:** transcribed from [Inara's engineer list](https://inara.cz/elite/engineers/), ship modules, printed 2026-12-08. 21 Bubble and 4 Colonia engineers.
 - **Coordinates:** EDSM, cross-checked against edtools.cc/dist.
-- **Blueprint names and max grades:** [EDSY](https://github.com/taleden/EDSY), cross-checked against [Coriolis](https://github.com/EDCD/coriolis-data). Neither lists blueprints for the Guardian weapons, Abrasion Blaster or Enzyme Missile Rack, so those get one generic "A specific blueprint" choice. I left out pre-engineered-only blueprints and the Guardian tech broker's Anti-Guardian Zone Resistance.
 
 If Frontier changes an engineer, edit `src/data.js` and rebuild.
 
@@ -76,7 +75,7 @@ You only need this if you're changing the code or the data. You'll need Node.js 
 ```
 src/template.html   page markup, styles and UI script
 src/engine.js       eligibility rules and the route search
-src/data.js         engineers, coordinates, modules and blueprints
+src/data.js         engineers, coordinates and modules
 tools/build.js      inlines engine and data into the template, writing engineer-router.html
 test/engine.js      data checks, grade rules, and the search against brute force
 ```

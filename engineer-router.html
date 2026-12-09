@@ -138,7 +138,7 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 
     <section class="panel step" aria-labelledby="h-mod">
       <h2 id="h-mod"><span class="n">3</span>Modules to engineer</h2>
-      <p class="hint" style="margin:0">Pick a blueprint to need an engineer who can take it to G5. Pick <b>Any</b> when the module already has its blueprint and only needs an experimental effect; any engineer who works on that module can apply one.</p>
+      <p class="hint" style="margin:0"><b>Grade 5</b> needs an engineer who can take the module to G5. <b>Experimental</b> is for a module that's already at G5 and only needs an experimental effect; any engineer who works on that module can apply one.</p>
       <div class="toolbar"><span class="note" id="modcount"></span><button type="button" class="linkbtn" id="clearmods">Clear all</button></div>
       <div id="mods"></div>
       <details id="tuning">
@@ -176,8 +176,8 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   <div class="cols">
     <div>
       <h3>Which engineers count</h3>
-      <p>Pick <b>Any</b> and every engineer you've unlocked who works on that module type qualifies, at any grade, because any of them can apply an experimental effect.</p>
-      <p>Pick a blueprint and the engineer has to offer that module at G5. A few modules don't reach G5 at any Bubble engineer. For those, the best grade in the Bubble is good enough: G4 for FSD Interdictors, cargo racks, AFMUs, fuel scoops, life support and refineries, and G3 for Shield Cell Banks (Lori Jameson). Colonia engineers count whenever they meet the same bar.</p>
+      <p>Pick <b>Experimental</b> and every engineer you've unlocked who works on that module type qualifies, at any grade, because any of them can apply an experimental effect.</p>
+      <p>Pick <b>Grade 5</b> and the engineer has to offer that module at G5. Which blueprint you want doesn't matter: an engineer's grade for a module is the same for every blueprint. A few modules don't reach G5 at any Bubble engineer. For those, the best grade in the Bubble is good enough: G4 for FSD Interdictors, cargo racks, AFMUs, fuel scoops, life support and refineries, and G3 for Shield Cell Banks (Lori Jameson). Colonia engineers count whenever they meet the same bar.</p>
     </div>
     <div>
       <h3>The route</h3>
@@ -187,7 +187,7 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     </div>
     <div>
       <h3>Data</h3>
-      <p>Engineers and grades come from <a href="https://inara.cz/elite/engineers/" target="_blank" rel="noopener">Inara's engineer list</a> (December 2026), ship engineering only, no Odyssey on-foot engineers. System coordinates come from <a href="https://www.edsm.net/" target="_blank" rel="noopener">EDSM</a>. Blueprint names come from <a href="https://github.com/taleden/EDSY" target="_blank" rel="noopener">EDSY</a> and <a href="https://github.com/EDCD/coriolis-data" target="_blank" rel="noopener">Coriolis</a>. Where neither lists a module's blueprints (Guardian weapons, Abrasion Blaster, Enzyme Missile Rack), there's one generic "A specific blueprint" choice.</p>
+      <p>Engineers and grades come from <a href="https://inara.cz/elite/engineers/" target="_blank" rel="noopener">Inara's engineer list</a> (December 2026), ship engineering only, no Odyssey on-foot engineers. System coordinates come from <a href="https://www.edsm.net/" target="_blank" rel="noopener">EDSM</a>.</p>
       <p>Your engineers, modules and starting system are saved in this browser only. A starting system that isn't an engineer system is sent to EDSM to look up its coordinates.</p>
       <p class="note">Elite Dangerous is the property of Frontier Developments plc. This tool is not endorsed by or affiliated with Frontier Developments.</p>
     </div>
@@ -200,71 +200,56 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
 // Engineers and grades: transcribed from Inara's "All engineers / Ship modules" page (inara.cz/elite/engineers/),
 // printed 2026-12-08. The grade is the highest grade that engineer offers for that module.
 // Coordinates: EDSM (www.edsm.net/api-v1/system), cross-checked against edtools.cc/dist.
-// Blueprint (pattern) names and their max grades: EDSY (github.com/taleden/EDSY), cross-checked against
-// Coriolis (github.com/EDCD/coriolis-data). Pre-engineered-only and Guardian tech broker blueprints are left out.
-// Where neither source lists the blueprints for a module, it gets one generic "A specific blueprint" pattern.
 (function (root) {
-  const P = (name, max = 5) => ({ name, max });
-  const WEAPON = ['Efficient', 'Lightweight', 'Long Range', 'Overcharged', 'Short Range', 'Sturdy'];
-  const RAPID = ['Efficient', 'Focused', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
-  const BALLISTIC = ['Efficient', 'High Capacity', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
-  const EXPLOSIVE = ['High Capacity', 'Lightweight', 'Rapid Fire', 'Sturdy'];
-  const SCANNER = ['Fast Scan', 'Lightweight', 'Long Range', 'Reinforced', 'Shielded', 'Wide Angle'];
-  const MISC = ['Lightweight', 'Reinforced', 'Shielded'];
-  const LAUNCHER = [P('Ammo Capacity', 1), ...MISC.map(n => P(n))];
-  const ARMOUR = ['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Lightweight', 'Thermal Resistant'];
-  const GENERIC = [P('A specific blueprint')];
-  const ps = names => names.map(n => (typeof n === 'string' ? P(n) : n));
-
-  // key: [display name, category, patterns]
+  // key: [display name, category]
   const MODULES = {
-    beam: ['Beam Laser', 'Weapons', ps(WEAPON)],
-    burst: ['Burst Laser', 'Weapons', ps(RAPID)],
-    pulse: ['Pulse Laser', 'Weapons', ps(RAPID)],
-    cannon: ['Cannon', 'Weapons', ps(BALLISTIC)],
-    frag: ['Fragment Cannon', 'Weapons', ps(['Double Shot', 'Efficient', 'High Capacity', 'Lightweight', 'Overcharged', 'Rapid Fire', 'Sturdy'])],
-    mc: ['Multi-cannon', 'Weapons', ps(BALLISTIC)],
-    plasma: ['Plasma Accelerator', 'Weapons', ps(RAPID)],
-    rail: ['Rail Gun', 'Weapons', ps(['High Capacity', 'Lightweight', 'Long Range', 'Short Range', 'Sturdy'])],
-    missile: ['Missile Rack', 'Weapons', ps(EXPLOSIVE)],
-    seeker: ['Seeker Missile Rack', 'Weapons', ps(EXPLOSIVE)],
-    torpedo: ['Torpedo Pylon', 'Weapons', ps(['Lightweight', 'Sturdy'])],
-    mine: ['Mine Launcher', 'Weapons', ps(EXPLOSIVE)],
-    ggauss: ['Guardian Gauss Cannon', 'Weapons', GENERIC],
-    gplasma: ['Guardian Plasma Charger', 'Weapons', GENERIC],
-    gshard: ['Guardian Shard Cannon', 'Weapons', GENERIC],
-    abrasion: ['Abrasion Blaster', 'Mining tools', GENERIC],
-    enzyme: ['Enzyme Missile Rack', 'Mining tools', GENERIC],
-    mininglaser: ['Mining Laser', 'Mining tools', ps(['Long Range'])],
-    sb: ['Shield Booster', 'Utility', ps(['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Resistance Augmented', 'Thermal Resistant'])],
-    chaff: ['Chaff Launcher', 'Utility', LAUNCHER],
-    ecm: ['Electronic Countermeasure', 'Utility', ps(MISC)],
-    heatsink: ['Heat Sink Launcher', 'Utility', LAUNCHER],
-    pointdefence: ['Point Defence', 'Utility', LAUNCHER],
-    fsws: ['Frame Shift Wake Scanner', 'Utility', ps(SCANNER)],
-    kws: ['Kill Warrant Scanner', 'Utility', ps(SCANNER)],
-    manifest: ['Manifest Scanner', 'Utility', ps(SCANNER)],
-    armour: ['Armour', 'Core internals', ps(ARMOUR)],
-    pp: ['Power Plant', 'Core internals', ps(['Armoured', 'Low Emissions', 'Overcharged'])],
-    thrusters: ['Thrusters', 'Core internals', ps(['Clean Tuning', 'Dirty Tuning', 'Strengthening'])],
-    fsd: ['Frame Shift Drive', 'Core internals', ps(['Faster Boot Sequence', 'Increased Range', 'Shielded'])],
-    lifesupport: ['Life Support', 'Core internals', ps(MISC)],
-    pd: ['Power Distributor', 'Core internals', ps(['Charge Enhanced', 'Engine Focused', 'High Charge Capacity', 'Shielded', 'System Focused', 'Weapon Focused'])],
-    sensors: ['Sensors', 'Core internals', ps(['Lightweight', 'Long Range', 'Wide Angle'])],
-    sg: ['Shield Generator', 'Optional internals', ps(['Enhanced Low Power', 'Kinetic Resistant', 'Reinforced', 'Thermal Resistant'])],
-    scb: ['Shield Cell Bank', 'Optional internals', [P('Rapid Charge', 4), P('Specialised', 4)]],
-    hrp: ['Hull Reinforcement Package', 'Optional internals', ps(ARMOUR)],
-    mrp: ['Module Reinforcement Package', 'Optional internals', ps(['Heavy Duty'])],
-    fsdi: ['Frame Shift Drive Interdictor', 'Optional internals', ps(['Expanded Capture Arc', 'Longer Range'])],
-    afmu: ['Auto Field-Maintenance Unit', 'Optional internals', ps(['Shielded'])],
-    fuelscoop: ['Fuel Scoop', 'Optional internals', ps(['Scoop Rate Enhanced', 'Shielded'])],
-    refinery: ['Refinery', 'Optional internals', ps(['Shielded'])],
-    cargo: ['Cargo Rack', 'Optional internals', [P('Extended Cargo Rack', 4)]],
-    dss: ['Detailed Surface Scanner', 'Optional internals', ps(['Expanded Radius', 'Long Range'])],
-    collector: ['Collector Limpet Controller', 'Limpet controllers', ps(MISC)],
-    fueltransfer: ['Fuel Transfer Limpet Controller', 'Limpet controllers', ps(MISC)],
-    hatchbreaker: ['Hatch Breaker Limpet Controller', 'Limpet controllers', ps(MISC)],
-    prospector: ['Prospector Limpet Controller', 'Limpet controllers', ps(MISC)],
+    beam: ['Beam Laser', 'Weapons'],
+    burst: ['Burst Laser', 'Weapons'],
+    pulse: ['Pulse Laser', 'Weapons'],
+    cannon: ['Cannon', 'Weapons'],
+    frag: ['Fragment Cannon', 'Weapons'],
+    mc: ['Multi-cannon', 'Weapons'],
+    plasma: ['Plasma Accelerator', 'Weapons'],
+    rail: ['Rail Gun', 'Weapons'],
+    missile: ['Missile Rack', 'Weapons'],
+    seeker: ['Seeker Missile Rack', 'Weapons'],
+    torpedo: ['Torpedo Pylon', 'Weapons'],
+    mine: ['Mine Launcher', 'Weapons'],
+    ggauss: ['Guardian Gauss Cannon', 'Weapons'],
+    gplasma: ['Guardian Plasma Charger', 'Weapons'],
+    gshard: ['Guardian Shard Cannon', 'Weapons'],
+    abrasion: ['Abrasion Blaster', 'Mining tools'],
+    enzyme: ['Enzyme Missile Rack', 'Mining tools'],
+    mininglaser: ['Mining Laser', 'Mining tools'],
+    sb: ['Shield Booster', 'Utility'],
+    chaff: ['Chaff Launcher', 'Utility'],
+    ecm: ['Electronic Countermeasure', 'Utility'],
+    heatsink: ['Heat Sink Launcher', 'Utility'],
+    pointdefence: ['Point Defence', 'Utility'],
+    fsws: ['Frame Shift Wake Scanner', 'Utility'],
+    kws: ['Kill Warrant Scanner', 'Utility'],
+    manifest: ['Manifest Scanner', 'Utility'],
+    armour: ['Armour', 'Core internals'],
+    pp: ['Power Plant', 'Core internals'],
+    thrusters: ['Thrusters', 'Core internals'],
+    fsd: ['Frame Shift Drive', 'Core internals'],
+    lifesupport: ['Life Support', 'Core internals'],
+    pd: ['Power Distributor', 'Core internals'],
+    sensors: ['Sensors', 'Core internals'],
+    sg: ['Shield Generator', 'Optional internals'],
+    scb: ['Shield Cell Bank', 'Optional internals'],
+    hrp: ['Hull Reinforcement Package', 'Optional internals'],
+    mrp: ['Module Reinforcement Package', 'Optional internals'],
+    fsdi: ['Frame Shift Drive Interdictor', 'Optional internals'],
+    afmu: ['Auto Field-Maintenance Unit', 'Optional internals'],
+    fuelscoop: ['Fuel Scoop', 'Optional internals'],
+    refinery: ['Refinery', 'Optional internals'],
+    cargo: ['Cargo Rack', 'Optional internals'],
+    dss: ['Detailed Surface Scanner', 'Optional internals'],
+    collector: ['Collector Limpet Controller', 'Limpet controllers'],
+    fueltransfer: ['Fuel Transfer Limpet Controller', 'Limpet controllers'],
+    hatchbreaker: ['Hatch Breaker Limpet Controller', 'Limpet controllers'],
+    prospector: ['Prospector Limpet Controller', 'Limpet controllers'],
   };
 
   // [name, region, system, base, [x, y, z], { module: max grade }]
@@ -322,7 +307,7 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   ];
 
   const data = {
-    modules: Object.entries(MODULES).map(([key, [name, cat, patterns]]) => ({ key, name, cat, patterns })),
+    modules: Object.entries(MODULES).map(([key, [name, cat]]) => ({ key, name, cat })),
     engineers: ENGINEERS.map(([name, region, system, base, xyz, grades], i) => ({ id: i, name, region, system, base, xyz, grades })),
     categories: ['Weapons', 'Utility', 'Core internals', 'Optional internals', 'Limpet controllers', 'Mining tools'],
   };
@@ -350,25 +335,22 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
   }
 
   // Grade an engineer must offer for this pick.
-  // Any pattern: just the experimental effect, which every engineer who works on the module can apply, so grade 1.
-  // A specific pattern: G5, capped at the pattern's own max grade and at the best grade available in the Bubble.
-  function requiredGrade(data, mod, pattern) {
-    if (!pattern) return 1;
-    const p = mod.patterns.find(x => x.name === pattern);
-    const cap = p ? p.max : 5;
-    const bb = bubbleBest(data, mod.key) || cap;
-    return Math.max(1, Math.min(5, cap, bb));
+  // Experimental: just the experimental effect, which every engineer who works on the module can apply, so grade 1.
+  // Grade 5: G5, or the best grade any Bubble engineer offers when nobody in the Bubble reaches G5.
+  function requiredGrade(data, mod, g5) {
+    if (!g5) return 1;
+    return Math.max(1, Math.min(5, bubbleBest(data, mod.key) || 5));
   }
 
-  // picks: [{ key, pattern }] (pattern '' means Any). enabled: Set of engineer ids the player can use.
+  // picks: [{ key, g5 }] (g5 false means experimental only). enabled: Set of engineer ids the player can use.
   function requirements(data, picks, enabled) {
     const byKey = Object.fromEntries(data.modules.map(m => [m.key, m]));
     return picks.filter(p => byKey[p.key]).map(p => {
       const mod = byKey[p.key];
-      const grade = requiredGrade(data, mod, p.pattern);
+      const grade = requiredGrade(data, mod, !!p.g5);
       const can = data.engineers.filter(e => (e.grades[mod.key] || 0) >= grade);
       return {
-        key: mod.key, name: mod.name, pattern: p.pattern || '', grade,
+        key: mod.key, name: mod.name, g5: !!p.g5, grade,
         eligible: can.filter(e => enabled.has(e.id)).map(e => e.id),
         anywhere: can.map(e => e.id),
       };
@@ -588,7 +570,8 @@ function load() {
     if (!s) return;
     if (Array.isArray(s.enabled)) st.enabled = new Set(s.enabled.filter(id => ENG[id]));
     if (s.start && typeof s.start.name === 'string' && Array.isArray(s.start.xyz) && s.start.xyz.length === 3 && s.start.xyz.every(Number.isFinite)) st.start = { name: s.start.name.slice(0, 80), xyz: s.start.xyz };
-    if (s.picks && typeof s.picks === 'object') for (const [k, v] of Object.entries(s.picks)) if (MOD[k] && typeof v === 'string' && (v === '' || MOD[k].patterns.some(p => p.name === v))) st.picks[k] = v;
+    // 'g5' or 'exp'. Older saves stored a blueprint name ('' meant experimental only).
+    if (s.picks && typeof s.picks === 'object') for (const [k, v] of Object.entries(s.picks)) if (MOD[k] && typeof v === 'string') st.picks[k] = v === 'exp' || v === '' ? 'exp' : 'g5';
     if (Number.isInteger(s.stopCost) && s.stopCost >= 0 && s.stopCost < STOPCOST.length) st.stopCost = s.stopCost;
   } catch (e) { /* bad or blocked storage: keep defaults */ }
 }
@@ -663,10 +646,10 @@ $('engs').addEventListener('change', e => {
 });
 
 // ---------- step 3: modules ----------
-function reqText(m, pattern) {
-  const [r] = E.requirements(DB, [{ key: m.key, pattern }], st.enabled);
+function reqText(m, g5) {
+  const [r] = E.requirements(DB, [{ key: m.key, g5 }], st.enabled);
   const names = r.eligible.map(id => ENG[id].name);
-  const bar = pattern ? `Needs G${r.grade}` + (r.grade < 5 ? (m.patterns.find(p => p.name === pattern).max === r.grade ? ' (this blueprint stops there)' : ' (best in the Bubble)') : '') : 'Any grade';
+  const bar = g5 ? (r.grade < 5 ? `Needs G${r.grade}, the best in the Bubble` : 'Needs G5') : 'Any grade';
   if (!names.length) {
     const elsewhere = r.anywhere.map(id => ENG[id].name);
     return { bad: true, text: `${bar}. None of your engineers can do this.` + (elsewhere.length ? ` ${elsewhere.join(', ')} can.` : '') };
@@ -683,28 +666,33 @@ function renderModules() {
       const on = m.key in st.picks;
       let extra = '';
       if (on) {
-        const v = st.picks[m.key];
-        const rq = reqText(m, v);
-        extra = `<div class="pat"><label class="lab" for="pat-${m.key}">Blueprint</label><select id="pat-${m.key}" data-pat="${m.key}">` +
-          `<option value=""${v === '' ? ' selected' : ''}>Any (experimental effect only)</option>` +
-          m.patterns.map(p => `<option value="${esc(p.name)}"${v === p.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('') +
-          `</select></div><p class="req${rq.bad ? ' bad' : ''}">${esc(rq.text)}</p>`;
+        const g5 = st.picks[m.key] === 'g5';
+        const rq = reqText(m, g5);
+        extra = `<div class="seg pat" role="group" aria-label="${esc(m.name)}: what it needs">` +
+          `<button type="button" id="m-${m.key}-g5" data-key="${m.key}" data-v="g5" aria-pressed="${g5}">Grade 5</button>` +
+          `<button type="button" id="m-${m.key}-exp" data-key="${m.key}" data-v="exp" aria-pressed="${!g5}">Experimental</button>` +
+          `</div><p class="req${rq.bad ? ' bad' : ''}">${esc(rq.text)}</p>`;
       }
-      return `<div class="mod${on ? ' on' : ''}"><label class="chk"><input type="checkbox" data-mod="${m.key}"${on ? ' checked' : ''}><span>${esc(m.name)}</span></label>${extra}</div>`;
+      return `<div class="mod${on ? ' on' : ''}"><label class="chk"><input type="checkbox" id="m-${m.key}" data-mod="${m.key}"${on ? ' checked' : ''}><span>${esc(m.name)}</span></label>${extra}</div>`;
     }).join('') + '</div>';
   }).join('');
 }
-$('mods').addEventListener('change', e => {
-  const k = e.target.dataset.mod, p = e.target.dataset.pat;
-  if (k && MOD[k]) {
-    if (e.target.checked) st.picks[k] = MOD[k].patterns[0].name; else delete st.picks[k];
-  } else if (p && MOD[p]) {
-    st.picks[p] = e.target.value;
-  } else return;
-  const focusId = e.target.id || null, modKey = k;
+function modChanged(focusId) {
   save(); renderModules(); route();
-  const back = focusId ? $(focusId) : document.querySelector(`input[data-mod="${modKey}"]`);
+  const back = $(focusId);
   if (back && back.focus) back.focus();
+}
+$('mods').addEventListener('change', e => {
+  const k = e.target.dataset.mod;
+  if (!k || !MOD[k]) return;
+  if (e.target.checked) st.picks[k] = 'g5'; else delete st.picks[k];
+  modChanged(e.target.id);
+});
+$('mods').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-key]');
+  if (!btn || !MOD[btn.dataset.key] || !(btn.dataset.key in st.picks)) return;
+  st.picks[btn.dataset.key] = btn.dataset.v === 'exp' ? 'exp' : 'g5';
+  modChanged(btn.id);
 });
 $('clearmods').addEventListener('click', () => { st.picks = {}; save(); renderModules(); route(); });
 
@@ -718,7 +706,7 @@ $('stopcost').addEventListener('input', () => {
 // ---------- the route ----------
 let plain = '';
 function route() {
-  const picks = DB.modules.filter(m => m.key in st.picks).map(m => ({ key: m.key, pattern: st.picks[m.key] }));
+  const picks = DB.modules.filter(m => m.key in st.picks).map(m => ({ key: m.key, g5: st.picks[m.key] === 'g5' }));
   const reqs = E.requirements(DB, picks, st.enabled);
   $('copied').textContent = ''; $('plain').hidden = true;
   if (!picks.length) {
@@ -731,7 +719,7 @@ function route() {
   const res = E.solve(DB, st.start.xyz, reqs, { stopCost: STOPCOST[st.stopCost] });
   if (res.missing.length) {
     $('warn').innerHTML = `<b>No engineer you've selected can do ${res.missing.length === 1 ? 'this module' : 'these modules'}, so ${res.missing.length === 1 ? 'it is' : 'they are'} left out of the route:</b><ul>` +
-      res.missing.map(r => `<li>${esc(r.name)}${r.pattern ? ' (' + esc(r.pattern) + ', G' + r.grade + ')' : ''}${r.anywhere.length ? ': ' + esc(r.anywhere.map(id => ENG[id].name).join(', ')) : ''}</li>`).join('') + '</ul>';
+      res.missing.map(r => `<li>${esc(r.name)}${r.g5 ? ' (G' + r.grade + ')' : ' (experimental)'}${r.anywhere.length ? ': ' + esc(r.anywhere.map(id => ENG[id].name).join(', ')) : ''}</li>`).join('') + '</ul>';
     $('warn').hidden = false;
   } else $('warn').hidden = true;
   const n = res.stops.length;
@@ -743,8 +731,8 @@ function route() {
     const e = ENG[s.engineer];
     const jobs = s.jobs.map(r => {
       const g = e.grades[r.key];
-      const what = r.pattern ? `${esc(r.pattern)} to G${r.grade}` : 'experimental effect';
-      return `<li>${esc(r.name)}: ${what} <span class="g">(G${g} here)</span></li>`;
+      const what = r.g5 ? `G${r.grade}` : 'experimental effect';
+      return `<li>${esc(r.name)}: ${what}${r.g5 ? '' : ` <span class="g">(G${g} engineer)</span>`}</li>`;
     }).join('');
     return `<div class="card"><div class="qty">${i + 1}</div>` +
       `<h3>${esc(e.name)}${e.region === 'Colonia' ? '<span class="reg">Colonia</span>' : ''}</h3>` +
@@ -756,7 +744,7 @@ function route() {
   $('jump').innerHTML = `${n} engineer${n === 1 ? '' : 's'} · ${esc(Math.round(res.total).toLocaleString('en-US'))} Ly<span>View route ↓</span>`;
   plain = `Engineer route from ${st.start.name}: ${n} engineer${n === 1 ? '' : 's'}, ${Math.round(res.total).toLocaleString('en-US')} Ly\n\n` + res.stops.map((s, i) => {
     const e = ENG[s.engineer];
-    return `${i + 1}. ${e.system} - ${e.name} (${e.base}), ${ly(s.leg)}\n` + s.jobs.map(r => `   - ${r.name}: ${r.pattern ? `${r.pattern} to G${r.grade}` : 'experimental effect'}`).join('\n');
+    return `${i + 1}. ${e.system} - ${e.name} (${e.base}), ${ly(s.leg)}\n` + s.jobs.map(r => `   - ${r.name}: ${r.g5 ? `G${r.grade}` : 'experimental effect'}`).join('\n');
   }).join('\n');
   $('meta').textContent = res.optimal ? `Checked ${res.nodes.toLocaleString('en-US')} partial routes; this is the best one for your settings.` : `The search hit its limit after ${res.nodes.toLocaleString('en-US')} partial routes, so this is the best route found, not proven best.`;
 }

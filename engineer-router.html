@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineer Router</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same cockpit outfitting-panel look as the Shield Optimizer: dark glass, HUD orange chrome.
+   LAYOUT laptop: setup column left (start, engineers, modules), route right and sticky; phone: setup, then route */
+:root{color-scheme:dark;--bg:#07090c;--panel:#0f1318;--panel2:#141a21;--line:#26303b;--ink:#e8edf2;--mute:#9aa7b4;--hud:#ff8a1f;--hud2:#ffb066;--blue:#55acff;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3,.disp{font-family:"Saira Condensed",Saira,sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#120c06,var(--bg))}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding-block:22px 16px}
+h1{font-size:clamp(32px,4.4vw,46px);color:var(--hud)}
+header p{margin:0;color:var(--mute);font-size:14px;max-width:52ch}
+.app{display:grid;gap:20px;padding-block:20px 28px;grid-template-areas:"ctrl" "route"}
+@media(min-width:900px){.app{grid-template-columns:420px minmax(0,1fr);grid-template-areas:"ctrl route";align-items:start}.route{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+.ctrl{grid-area:ctrl;display:grid;gap:20px}.route{grid-area:route}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.step{display:grid;gap:12px}
+.step>h2{font-size:24px;display:flex;align-items:baseline;gap:10px}
+.step>h2 .n{font-size:15px;color:#160b00;background:var(--hud);border-radius:3px;padding:1px 7px}
+label,.lab{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:500}
+select,input[type=text]{width:100%;font:16px Saira,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:42px}
+select:focus,input:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--hud);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{flex:1;font:600 14px Saira,sans-serif;color:var(--mute);background:var(--panel2);border:0;border-right:1px solid var(--line);padding:9px 4px;min-height:42px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--hud);color:#160b00}
+.seg button:hover:not([aria-pressed=true]){color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.status{font-size:13px;margin:6px 0 0;color:var(--mute)}
+.status.ok{color:var(--ink)}.status.err{color:#ffb4aa}
+.inline{display:flex;gap:8px}.inline input{flex:1}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:15px}
+.engs{display:grid;gap:14px;margin-top:12px}
+.engs h3{font-size:17px;color:var(--hud2);margin-bottom:6px}
+.chk{display:flex;align-items:flex-start;gap:10px;padding:5px 2px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
+.chk input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--hud);flex:none}
+.chk small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.cat{border-top:1px solid var(--line);padding-top:10px}
+.cat:first-of-type{border-top:0;padding-top:0}
+.cat h3{font-size:18px;color:var(--hud2);margin-bottom:4px;display:flex;justify-content:space-between;align-items:baseline}
+.cat h3 span{font:500 13px Saira,sans-serif;color:var(--mute)}
+.mod{border-radius:4px}
+.mod.on{background:#1b130b;border-left:3px solid var(--hud);padding:2px 8px 10px 7px;margin:4px 0}
+.mod .pat{margin:4px 0 0 28px}
+.mod .req{font-size:13px;color:var(--mute);margin:5px 0 0 28px}
+.mod .req.bad{color:#ffb4aa}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.linkbtn{font:500 13px Saira,sans-serif;color:var(--hud2);background:none;border:0;padding:4px 0;cursor:pointer;text-decoration:underline}
+input[type=range]{width:100%;accent-color:var(--hud);height:28px}
+.rangehead{display:flex;justify-content:space-between;gap:8px}
+.rangehead output{font-size:13px;color:var(--hud2);white-space:nowrap}
+.result{display:grid;gap:16px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 32px}
+.big{font-size:clamp(44px,6vw,68px);color:var(--ink);white-space:nowrap}
+.big small{font-size:.42em;color:var(--mute);margin-left:6px}
+.biglab{color:var(--hud2);font-weight:600;font-size:15px;margin-bottom:4px}
+.sub{color:var(--mute);margin:0;max-width:64ch}
+.warn{border:1px solid var(--bad);background:#2a0f0c;color:#ffd9d4;border-radius:6px;padding:12px 14px;margin:0}
+.warn ul{margin:6px 0 0;padding-left:20px}
+.cards{display:grid;gap:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px}
+.card .qty{grid-row:span 3;font:700 40px/1 "Saira Condensed",sans-serif;color:var(--hud);min-width:1.4em;text-align:center;padding-top:2px}
+.card .where{font-size:14px;color:var(--mute)}
+.card .where b{color:var(--ink);font-weight:600}
+.card h3{font-size:24px}
+.card h3 .reg{font:600 12px Saira,sans-serif;color:#0a1a2a;background:var(--blue);border-radius:3px;padding:1px 6px;margin-left:8px;vertical-align:4px}
+.jobs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:15px}
+.jobs li{padding-left:14px;position:relative}
+.jobs li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--hud);border-radius:1px}
+.jobs .g{color:var(--mute);font-size:13px}
+.leg{font:700 20px "Saira Condensed",sans-serif;color:var(--hud2);white-space:nowrap}
+.empty{color:var(--mute);margin:0}
+.note{font-size:13px;color:var(--mute);margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 15px Saira,sans-serif;background:var(--hud);color:#160b00;border:0;border-radius:4px;padding:10px 16px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.alt{background:transparent;color:var(--hud2);border:1px solid var(--hud)}
+.btn.sm{font-size:14px;min-height:42px;padding:7px 12px}
+.btn:hover{filter:brightness(1.1)}
+#copied{font-size:13px;color:var(--mute)}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:12px;font-size:13px;white-space:pre-wrap;overflow-x:auto;margin:0}
+.method{border-top:1px solid var(--line);padding-block:28px 40px}
+.method .cols{display:grid;gap:18px 32px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.method h2{font-size:26px;color:var(--hud);margin-bottom:12px}
+.method h3{font-size:19px;margin:0 0 4px}
+.method p{margin:0 0 12px;color:#c3ccd5;font-size:15px}
+.method a{color:var(--hud2)}
+.jump{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--hud);color:#160b00;border-radius:6px;padding:10px 14px;font:700 18px "Saira Condensed",sans-serif;text-decoration:none;box-shadow:0 6px 24px #000a}
+.jump span{font:600 14px Saira,sans-serif}
+@media(min-width:900px){.jump{display:none}}
+@media(max-width:899px){body{padding-bottom:72px}}
+@media(max-width:600px){.card .qty{font-size:32px}}
+</style>
+
+<header><div class="wrap">
+  <h1>Engineer Router</h1>
+  <p>Pick the modules you want engineered. It finds the fewest engineers that can do them all and the shortest trip through them.</p>
+</div></header>
+
+<main class="wrap app">
+  <div class="ctrl">
+    <section class="panel step" aria-labelledby="h-start">
+      <h2 id="h-start"><span class="n">1</span>Start</h2>
+      <div>
+        <label for="start">Starting system</label>
+        <form class="inline" id="startform" autocomplete="off">
+          <input type="text" id="start" list="systems" spellcheck="false" placeholder="System name, or x, y, z">
+          <button type="submit" class="btn alt sm">Set</button>
+        </form>
+        <datalist id="systems"></datalist>
+        <p class="status" id="startstatus" role="status"></p>
+        <p class="hint">Engineer systems are built in. Any other system is looked up on EDSM. Coordinates like <code>-9530, -910, 19810</code> work too.</p>
+      </div>
+    </section>
+
+    <section class="panel step" aria-labelledby="h-eng">
+      <h2 id="h-eng"><span class="n">2</span>Engineers you can use</h2>
+      <div>
+        <div class="seg" id="preset" role="group" aria-label="Quick pick">
+          <button type="button" data-v="all">All</button><button type="button" data-v="Bubble">Bubble</button><button type="button" data-v="Colonia">Colonia</button>
+        </div>
+        <p class="hint" id="engcount"></p>
+      </div>
+      <details id="engdetails">
+        <summary>Choose engineers</summary>
+        <div class="engs" id="engs"></div>
+      </details>
+    </section>
+
+    <section class="panel step" aria-labelledby="h-mod">
+      <h2 id="h-mod"><span class="n">3</span>Modules to engineer</h2>
+      <p class="hint" style="margin:0">Pick a blueprint to need an engineer who can take it to G5. Pick <b>Any</b> when the module already has its blueprint and only needs an experimental effect; any engineer who works on that module can apply one.</p>
+      <div class="toolbar"><span class="note" id="modcount"></span><button type="button" class="linkbtn" id="clearmods">Clear all</button></div>
+      <div id="mods"></div>
+      <details id="tuning">
+        <summary>Tuning</summary>
+        <div style="margin-top:12px">
+          <div class="rangehead"><label for="stopcost">One fewer engineer is worth</label><output id="stopcostout"></output></div>
+          <input type="range" id="stopcost" min="0" max="7" step="1" value="5">
+          <p class="hint">How far you'd fly to skip a stop. At the right end it always visits as few engineers as possible, however far that is. The default is 1,000 Ly, so inside the Bubble it nearly always takes the fewest engineers, but it won't send you to Colonia to save one stop.</p>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <section class="route panel result" id="result" aria-live="polite">
+    <div class="head">
+      <div><div class="biglab">Engineers to visit</div><div class="big disp" id="bigstops">–</div></div>
+      <div><div class="biglab">Total distance</div><div class="big disp" id="bigdist">–</div></div>
+    </div>
+    <p class="sub" id="sub"></p>
+    <div class="warn" id="warn" hidden></div>
+    <div class="cards" id="cards"></div>
+    <div class="actions" id="actions" hidden>
+      <button type="button" class="btn alt" id="copy">Copy route as text</button>
+      <span id="copied" role="status"></span>
+    </div>
+    <pre id="plain" hidden></pre>
+    <p class="note" id="meta"></p>
+  </section>
+</main>
+
+<a class="jump" id="jump" href="#result" hidden></a>
+
+<section class="method"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="cols">
+    <div>
+      <h3>Which engineers count</h3>
+      <p>Pick <b>Any</b> and every engineer you've unlocked who works on that module type qualifies, at any grade, because any of them can apply an experimental effect.</p>
+      <p>Pick a blueprint and the engineer has to offer that module at G5. A few modules don't reach G5 at any Bubble engineer. For those, the best grade in the Bubble is good enough: G4 for FSD Interdictors, cargo racks, AFMUs, fuel scoops, life support and refineries, and G3 for Shield Cell Banks (Lori Jameson). Colonia engineers count whenever they meet the same bar.</p>
+    </div>
+    <div>
+      <h3>The route</h3>
+      <p>First it works out the fewest engineers that can cover every module, since one engineer often handles several. Then it finds the best order to visit them from your starting point, ending wherever the last one is. The Tuning slider sets how distance trades against extra stops.</p>
+      <p>Both steps are exact searches, not guesses: the route shown is the best possible for your settings. Each module is listed at the first stop on the route that can do it.</p>
+      <p>Distances are straight-line light years between systems, the same figures edtools.cc/dist gives. Your real trip depends on your jump range and on how far each engineer's base is from the arrival star.</p>
+    </div>
+    <div>
+      <h3>Data</h3>
+      <p>Engineers and grades come from <a href="https://inara.cz/elite/engineers/" target="_blank" rel="noopener">Inara's engineer list</a> (December 2026), ship engineering only, no Odyssey on-foot engineers. System coordinates come from <a href="https://www.edsm.net/" target="_blank" rel="noopener">EDSM</a>. Blueprint names come from <a href="https://github.com/taleden/EDSY" target="_blank" rel="noopener">EDSY</a> and <a href="https://github.com/EDCD/coriolis-data" target="_blank" rel="noopener">Coriolis</a>. Where neither lists a module's blueprints (Guardian weapons, Abrasion Blaster, Enzyme Missile Rack), there's one generic "A specific blueprint" choice.</p>
+      <p>Your engineers, modules and starting system are saved in this browser only. A starting system that isn't an engineer system is sent to EDSM to look up its coordinates.</p>
+      <p class="note">Elite Dangerous is the property of Frontier Developments plc. This tool is not endorsed by or affiliated with Frontier Developments.</p>
+    </div>
+  </div>
+</div></section>
+
+<script>
+// Ship engineers and engineerable ship modules for Elite Dangerous (no Odyssey on-foot engineering).
+//
+// Engineers and grades: transcribed from Inara's "All engineers / Ship modules" page (inara.cz/elite/engineers/),
+// printed 2026-12-08. The grade is the highest grade that engineer offers for that module.
+// Coordinates: EDSM (www.edsm.net/api-v1/system), cross-checked against edtools.cc/dist.
+// Blueprint (pattern) names and their max grades: EDSY (github.com/taleden/EDSY), cross-checked against
+// Coriolis (github.com/EDCD/coriolis-data). Pre-engineered-only and Guardian tech broker blueprints are left out.
+// Where neither source lists the blueprints for a module, it gets one generic "A specific blueprint" pattern.
+(function (root) {
+  const P = (name, max = 5) => ({ name, max });
+  const WEAPON = ['Efficient', 'Lightweight', 'Long Range', 'Overcharged', 'Short Range', 'Sturdy'];
+  const RAPID = ['Efficient', 'Focused', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
+  const BALLISTIC = ['Efficient', 'High Capacity', 'Lightweight', 'Long Range', 'Overcharged', 'Rapid Fire', 'Short Range', 'Sturdy'];
+  const EXPLOSIVE = ['High Capacity', 'Lightweight', 'Rapid Fire', 'Sturdy'];
+  const SCANNER = ['Fast Scan', 'Lightweight', 'Long Range', 'Reinforced', 'Shielded', 'Wide Angle'];
+  const MISC = ['Lightweight', 'Reinforced', 'Shielded'];
+  const LAUNCHER = [P('Ammo Capacity', 1), ...MISC.map(n => P(n))];
+  const ARMOUR = ['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Lightweight', 'Thermal Resistant'];
+  const GENERIC = [P('A specific blueprint')];
+  const ps = names => names.map(n => (typeof n === 'string' ? P(n) : n));
+
+  // key: [display name, category, patterns]
+  const MODULES = {
+    beam: ['Beam Laser', 'Weapons', ps(WEAPON)],
+    burst: ['Burst Laser', 'Weapons', ps(RAPID)],
+    pulse: ['Pulse Laser', 'Weapons', ps(RAPID)],
+    cannon: ['Cannon', 'Weapons', ps(BALLISTIC)],
+    frag: ['Fragment Cannon', 'Weapons', ps(['Double Shot', 'Efficient', 'High Capacity', 'Lightweight', 'Overcharged', 'Rapid Fire', 'Sturdy'])],
+    mc: ['Multi-cannon', 'Weapons', ps(BALLISTIC)],
+    plasma: ['Plasma Accelerator', 'Weapons', ps(RAPID)],
+    rail: ['Rail Gun', 'Weapons', ps(['High Capacity', 'Lightweight', 'Long Range', 'Short Range', 'Sturdy'])],
+    missile: ['Missile Rack', 'Weapons', ps(EXPLOSIVE)],
+    seeker: ['Seeker Missile Rack', 'Weapons', ps(EXPLOSIVE)],
+    torpedo: ['Torpedo Pylon', 'Weapons', ps(['Lightweight', 'Sturdy'])],
+    mine: ['Mine Launcher', 'Weapons', ps(EXPLOSIVE)],
+    ggauss: ['Guardian Gauss Cannon', 'Weapons', GENERIC],
+    gplasma: ['Guardian Plasma Charger', 'Weapons', GENERIC],
+    gshard: ['Guardian Shard Cannon', 'Weapons', GENERIC],
+    abrasion: ['Abrasion Blaster', 'Mining tools', GENERIC],
+    enzyme: ['Enzyme Missile Rack', 'Mining tools', GENERIC],
+    mininglaser: ['Mining Laser', 'Mining tools', ps(['Long Range'])],
+    sb: ['Shield Booster', 'Utility', ps(['Blast Resistant', 'Heavy Duty', 'Kinetic Resistant', 'Resistance Augmented', 'Thermal Resistant'])],
+    chaff: ['Chaff Launcher', 'Utility', LAUNCHER],
+    ecm: ['Electronic Countermeasure', 'Utility', ps(MISC)],
+    heatsink: ['Heat Sink Launcher', 'Utility', LAUNCHER],
+    pointdefence: ['Point Defence', 'Utility', LAUNCHER],
+    fsws: ['Frame Shift Wake Scanner', 'Utility', ps(SCANNER)],
+    kws: ['Kill Warrant Scanner', 'Utility', ps(SCANNER)],
+    manifest: ['Manifest Scanner', 'Utility', ps(SCANNER)],
+    armour: ['Armour', 'Core internals', ps(ARMOUR)],
+    pp: ['Power Plant', 'Core internals', ps(['Armoured', 'Low Emissions', 'Overcharged'])],
+    thrusters: ['Thrusters', 'Core internals', ps(['Clean Tuning', 'Dirty Tuning', 'Strengthening'])],
+    fsd: ['Frame Shift Drive', 'Core internals', ps(['Faster Boot Sequence', 'Increased Range', 'Shielded'])],
+    lifesupport: ['Life Support', 'Core internals', ps(MISC)],
+    pd: ['Power Distributor', 'Core internals', ps(['Charge Enhanced', 'Engine Focused', 'High Charge Capacity', 'Shielded', 'System Focused', 'Weapon Focused'])],
+    sensors: ['Sensors', 'Core internals', ps(['Lightweight', 'Long Range', 'Wide Angle'])],
+    sg: ['Shield Generator', 'Optional internals', ps(['Enhanced Low Power', 'Kinetic Resistant', 'Reinforced', 'Thermal Resistant'])],
+    scb: ['Shield Cell Bank', 'Optional internals', [P('Rapid Charge', 4), P('Specialised', 4)]],
+    hrp: ['Hull Reinforcement Package', 'Optional internals', ps(ARMOUR)],
+    mrp: ['Module Reinforcement Package', 'Optional internals', ps(['Heavy Duty'])],
+    fsdi: ['Frame Shift Drive Interdictor', 'Optional internals', ps(['Expanded Capture Arc', 'Longer Range'])],
+    afmu: ['Auto Field-Maintenance Unit', 'Optional internals', ps(['Shielded'])],
+    fuelscoop: ['Fuel Scoop', 'Optional internals', ps(['Scoop Rate Enhanced', 'Shielded'])],
+    refinery: ['Refinery', 'Optional internals', ps(['Shielded'])],
+    cargo: ['Cargo Rack', 'Optional internals', [P('Extended Cargo Rack', 4)]],
+    dss: ['Detailed Surface Scanner', 'Optional internals', ps(['Expanded Radius', 'Long Range'])],
+    collector: ['Collector Limpet Controller', 'Limpet controllers', ps(MISC)],
+    fueltransfer: ['Fuel Transfer Limpet Controller', 'Limpet controllers', ps(MISC)],
+    hatchbreaker: ['Hatch Breaker Limpet Controller', 'Limpet controllers', ps(MISC)],
+    prospector: ['Prospector Limpet Controller', 'Limpet controllers', ps(MISC)],
+  };
+
+  // [name, region, system, base, [x, y, z], { module: max grade }]
+  const ENGINEERS = [
+    ['Bill Turner', 'Bubble', 'Alioth', 'Turner Metallics Inc', [-33.65625, 72.46875, -20.65625],
+      { dss: 5, plasma: 5, sensors: 5, cargo: 4, afmu: 3, fsws: 3, fuelscoop: 3, kws: 3, lifesupport: 3, manifest: 3, refinery: 3 }],
+    ['Broo Tarquin', 'Bubble', 'Muang', "Broo's Legacy", [17.03125, -172.78125, -3.46875],
+      { beam: 5, burst: 5, pulse: 5 }],
+    ['Chloe Sedesi', 'Bubble', 'Shenve', 'Cinder Dock', [351.96875, -373.46875, -711.09375],
+      { thrusters: 5, fsd: 3 }],
+    ['Colonel Bris Dekker', 'Bubble', 'Sol', "Dekker's Yard", [0, 0, 0],
+      { fsdi: 4, fsd: 3 }],
+    ['Didi Vatermann', 'Bubble', 'Leesti', 'Vatermann LLC', [72.75, 48.75, 68.25],
+      { sb: 5, sg: 3 }],
+    ['Elvira Martuuk', 'Bubble', 'Khun', 'Long Sight Base', [-171.59375, 19.96875, -56.96875],
+      { fsd: 5, sg: 3, thrusters: 2, scb: 1 }],
+    ['Etienne Dorn', 'Colonia', 'Los', "Kraken's Retreat", [-9509.34375, -886.3125, 19820.125],
+      { dss: 5, fsws: 5, kws: 5, lifesupport: 5, manifest: 5, plasma: 5, pd: 5, pp: 5, rail: 5, sensors: 5 }],
+    ['Felicity Farseer', 'Bubble', 'Deciat', 'Farseer Inc', [122.625, -0.8125, -47.28125],
+      { fsd: 5, dss: 3, sensors: 3, thrusters: 3, fsdi: 1, pp: 1, sb: 1 }],
+    ['Hera Tani', 'Bubble', 'Kuwemaki', "The Jet's Hole", [134.65625, -226.90625, -7.8125],
+      { dss: 5, pp: 5, pd: 3, sensors: 3 }],
+    ['Juri Ishmaak', 'Bubble', 'Giryak', "Pater's Memorial", [14.6875, 27.65625, 108.65625],
+      { abrasion: 5, dss: 5, enzyme: 5, mine: 5, mininglaser: 5, sensors: 5, fsws: 3, kws: 3, manifest: 3, missile: 3, seeker: 3, torpedo: 3 }],
+    ['Lei Cheung', 'Bubble', 'Laksak', "Trader's Rest", [-21.53125, -6.3125, 116.03125],
+      { dss: 5, sensors: 5, sg: 5, sb: 3 }],
+    ['Liz Ryder', 'Bubble', 'Eurybia', 'Demolition Unlimited', [51.40625, -54.40625, -30.5],
+      { missile: 5, seeker: 5, torpedo: 5, abrasion: 3, enzyme: 3, mine: 3, mininglaser: 3, armour: 1, hrp: 1 }],
+    ['Lori Jameson', 'Bubble', 'Shinrarta Dezhra', 'Jameson Base', [55.71875, 17.59375, 27.15625],
+      { dss: 5, sensors: 5, afmu: 4, fuelscoop: 4, lifesupport: 4, refinery: 4, fsws: 3, kws: 3, manifest: 3, scb: 3 }],
+    ['Marco Qwent', 'Bubble', 'Sirius', 'Qwent Research Base', [6.25, -1.28125, -5.75],
+      { pp: 4, pd: 3 }],
+    ['Marsha Hicks', 'Colonia', 'Tir', 'The Watchtower', [-9532.9375, -923.4375, 19799.125],
+      { cannon: 5, collector: 5, frag: 5, fuelscoop: 5, fueltransfer: 5, hatchbreaker: 5, mc: 5, prospector: 5, refinery: 5 }],
+    ['Mel Brandon', 'Colonia', 'Luchtaine', 'The Brig', [-9523.3125, -914.46875, 19825.90625],
+      { beam: 5, burst: 5, fsd: 5, fsdi: 5, pulse: 5, sb: 5, sg: 5, thrusters: 5, scb: 4 }],
+    ['Petra Olmanova', 'Colonia', 'Asura', 'Sanctuary', [-9550.28125, -916.65625, 19816.1875],
+      { armour: 5, afmu: 5, chaff: 5, ecm: 5, heatsink: 5, hrp: 5, mine: 5, missile: 5, mrp: 5, pointdefence: 5, seeker: 5, torpedo: 5 }],
+    ['Professor Palin', 'Bubble', 'Arque', 'Abel Laboratory', [66.5, 38.0625, 61.125],
+      { thrusters: 5, fsd: 3 }],
+    ['Ram Tah', 'Bubble', 'Meene', 'Phoenix Base', [118.78125, -56.4375, -97.1875],
+      { chaff: 5, ecm: 5, heatsink: 5, pointdefence: 5, cargo: 4, collector: 4, fueltransfer: 4, prospector: 4, hatchbreaker: 3, ggauss: 1, gplasma: 1, gshard: 1 }],
+    ['Selene Jean', 'Bubble', 'Kuk', "Prospector's Rest", [-21.28125, 69.09375, -16.3125],
+      { armour: 5, hrp: 5, mrp: 5 }],
+    ['The Dweller', 'Bubble', 'Wyrd', 'Black Hide', [-11.625, 31.53125, -3.9375],
+      { pd: 5, pulse: 4, beam: 3, burst: 3 }],
+    ['The Sarge', 'Bubble', 'Beta-3 Tucani', 'The Beach', [32.25, -55.1875, 23.875],
+      { cannon: 5, collector: 5, fueltransfer: 5, hatchbreaker: 5, prospector: 5, rail: 3 }],
+    ['Tiana Fortune', 'Bubble', 'Achenar', "Fortune's Loss", [67.5, -119.46875, 24.84375],
+      { collector: 5, fsws: 5, fueltransfer: 5, hatchbreaker: 5, kws: 5, manifest: 5, prospector: 5, sensors: 5, cargo: 4, dss: 3, fsdi: 3 }],
+    ['Tod "The Blaster" McQuinn', 'Bubble', 'Wolf 397', 'Trophy Camp', [40, 79.21875, -10.40625],
+      { mc: 5, rail: 5, frag: 3, cannon: 2 }],
+    ['Zacariah Nemo', 'Bubble', 'Yoru', 'Nemo Cyber Party Base', [97.875, -86.90625, 64.125],
+      { frag: 5, mc: 3, plasma: 2 }],
+  ];
+
+  const data = {
+    modules: Object.entries(MODULES).map(([key, [name, cat, patterns]]) => ({ key, name, cat, patterns })),
+    engineers: ENGINEERS.map(([name, region, system, base, xyz, grades], i) => ({ id: i, name, region, system, base, xyz, grades })),
+    categories: ['Weapons', 'Utility', 'Core internals', 'Optional internals', 'Limpet controllers', 'Mining tools'],
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = data;
+  else root.RouterData = data;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+// Engineer routing: which engineers can do each module, and the shortest trip through enough of them.
+// Pure functions, no DOM. Works in the browser (window.RouterEngine) and in Node (module.exports).
+(function (root) {
+  const EPS = 1e-9;
+
+  function dist(a, b) {
+    const dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+
+  // Highest grade any Bubble engineer offers for a module (Colonia engineers don't count).
+  function bubbleBest(data, key) {
+    let g = 0;
+    for (const e of data.engineers) if (e.region === 'Bubble') g = Math.max(g, e.grades[key] || 0);
+    return g;
+  }
+
+  // Grade an engineer must offer for this pick.
+  // Any pattern: just the experimental effect, which every engineer who works on the module can apply, so grade 1.
+  // A specific pattern: G5, capped at the pattern's own max grade and at the best grade available in the Bubble.
+  function requiredGrade(data, mod, pattern) {
+    if (!pattern) return 1;
+    const p = mod.patterns.find(x => x.name === pattern);
+    const cap = p ? p.max : 5;
+    const bb = bubbleBest(data, mod.key) || cap;
+    return Math.max(1, Math.min(5, cap, bb));
+  }
+
+  // picks: [{ key, pattern }] (pattern '' means Any). enabled: Set of engineer ids the player can use.
+  function requirements(data, picks, enabled) {
+    const byKey = Object.fromEntries(data.modules.map(m => [m.key, m]));
+    return picks.filter(p => byKey[p.key]).map(p => {
+      const mod = byKey[p.key];
+      const grade = requiredGrade(data, mod, p.pattern);
+      const can = data.engineers.filter(e => (e.grades[mod.key] || 0) >= grade);
+      return {
+        key: mod.key, name: mod.name, pattern: p.pattern || '', grade,
+        eligible: can.filter(e => enabled.has(e.id)).map(e => e.id),
+        anywhere: can.map(e => e.id),
+      };
+    });
+  }
+
+  // Plans the trip. Each requirement needs at least one of its eligible engineers somewhere on the route.
+  //
+  // opts.stopCost says how many light-years one extra engineer is worth. The route minimizes
+  //   distance + stopCost x number of engineers.
+  //   0 is the shortest route however many engineers it takes. Infinity is the fewest engineers at any distance,
+  //   then the shortest route among those. Default 1000 Ly: inside the Bubble that is nearly always fewest
+  //   engineers first, but it won't fly to Colonia just to save one stop.
+  //
+  // Phase 1 finds the minimum number of engineers that covers everything (exact set cover search).
+  // Phase 2 finds the best route (at most that many engineers when stopCost is Infinity).
+  //
+  // Both searches are exact branch and bound. Distances are straight-line, so the triangle inequality holds and
+  // an optimal route never needs a stop that adds nothing new: every step must cover an uncovered requirement.
+  function solve(data, startXyz, reqs, opts = {}) {
+    const P = opts.stopCost === undefined ? 1000 : Math.max(0, Number(opts.stopCost));
+    const strict = P === Infinity, W = strict ? 0 : P;
+    const maxNodes = opts.maxNodes || 3e6;
+    const missing = reqs.filter(r => !r.eligible.length);
+    const usable = reqs.filter(r => r.eligible.length);
+
+    // Requirements with the same eligible set are one requirement; one whose set contains another's is implied by it.
+    const uniq = new Map();
+    for (const r of usable) {
+      const s = [...new Set(r.eligible)].sort((a, b) => a - b);
+      uniq.set(s.join(','), s);
+    }
+    let sets = [...uniq.values()];
+    sets = sets.filter(s => !sets.some(t => t !== s && t.length < s.length && t.every(x => s.includes(x))));
+
+    const rel = [...new Set(sets.flat())];
+    const m = rel.length, R = sets.length, S = m; // index m is the start
+    const pos = rel.map(id => data.engineers[id].xyz).concat([startXyz]);
+    const D = pos.map(a => pos.map(b => dist(a, b)));
+    const cover = rel.map(id => sets.map((s, ri) => (s.includes(id) ? ri : -1)).filter(x => x >= 0));
+    const elig = sets.map(s => s.map(id => rel.indexOf(id)));
+
+    const cnt = new Int32Array(R);
+    let uncovered = R;
+    const visit = e => { for (const r of cover[e]) if (cnt[r]++ === 0) uncovered--; };
+    const unvisit = e => { for (const r of cover[e]) if (--cnt[r] === 0) uncovered++; };
+    const addsNew = e => cover[e].some(r => cnt[r] === 0);
+    const bySize = [...Array(R).keys()].sort((a, b) => elig[a].length - elig[b].length);
+    // Uncovered requirements with no engineer in common each need a stop of their own.
+    // alive (optional) limits it to engineers that could still be on a better route; Infinity if one can't be covered.
+    function stopsNeeded(alive) {
+      const taken = [];
+      let k = 0;
+      for (const r of bySize) {
+        if (cnt[r]) continue;
+        let any = false, clash = false;
+        for (const e of elig[r]) if (!alive || alive[e]) { any = true; if (taken[e]) clash = true; }
+        if (!any) return Infinity;
+        if (clash) continue;
+        for (const e of elig[r]) if (!alive || alive[e]) taken[e] = true;
+        k++;
+      }
+      return k;
+    }
+    let nodes = 0, aborted = false;
+
+    // Greedy routes as starting incumbents: nearest useful engineer, and most new coverage (ties to nearest).
+    function greedy(most) {
+      let last = S, used = 0, d = 0;
+      const p = [];
+      while (uncovered > 0) {
+        let pick = -1, pg = -1;
+        for (let e = 0; e < m; e++) {
+          if (used & (1 << e)) continue;
+          const g = cover[e].filter(r => cnt[r] === 0).length;
+          if (!g) continue;
+          if (pick < 0 || (most && g > pg) || ((!most || g === pg) && D[last][e] < D[last][pick])) { pick = e; pg = g; }
+        }
+        d += D[last][pick]; p.push(pick); visit(pick); used |= 1 << pick; last = pick;
+      }
+      for (const e of p) unvisit(e);
+      return { d, p };
+    }
+
+    // Phase 1: the fewest engineers that cover everything. Branch on the requirement with the fewest options.
+    let cap = Infinity, minStops = 0;
+    if (R) {
+      const g1 = greedy(true);
+      let bestK = g1.p.length;
+      const cov = k => {
+        if (uncovered === 0) { bestK = k; return; }
+        if (++nodes > maxNodes) { aborted = true; return; }
+        if (k + stopsNeeded() >= bestK) return;
+        let r0 = -1;
+        for (const r of bySize) if (!cnt[r]) { r0 = r; break; }
+        for (const e of elig[r0]) {
+          visit(e); cov(k + 1); unvisit(e);
+          if (aborted) return;
+        }
+      };
+      cov(0);
+      minStops = bestK;
+      if (strict) cap = bestK;
+    }
+
+    // Phase 2: best route by distance + W per stop, with at most `cap` stops.
+    let best = Infinity, bestPath = [];
+    if (R) {
+      for (const g of [greedy(false), greedy(true)]) {
+        const c = g.d + W * g.p.length;
+        if (g.p.length <= cap && c < best) { best = c; bestPath = g.p; }
+      }
+    }
+    const memo = new Map();
+    const entry = new Float64Array(m).fill(-1), rcost = new Float64Array(R);
+    const path = [];
+    function dfs(last, visited, d) {
+      if (uncovered === 0) {
+        const c = d + W * path.length;
+        if (c < best - EPS) { best = c; bestPath = path.slice(); }
+        return;
+      }
+      if (++nodes > maxNodes) { aborted = true; return; }
+      // Engineers that could still be on a better route: going straight there must not already cost too much.
+      const alive = new Uint8Array(m);
+      for (let e = 0; e < m; e++) alive[e] = !(visited & (1 << e)) && d + D[last][e] + W * (path.length + 1) < best - EPS ? 1 : 0;
+      const kNeed = stopsNeeded(alive);
+      if (kNeed === Infinity || path.length + kNeed > cap) return;
+      // Lower bounds on the rest of the distance.
+      // (1) The farthest uncovered requirement still needs at least one leg straight from here.
+      // (2) Uncovered requirements with no engineer in common each need their own stop, and every stop costs at
+      //     least the shortest leg that could arrive there (from here or from another stop still to be made).
+      let lb1 = 0;
+      for (let r = 0; r < R; r++) {
+        if (cnt[r]) continue;
+        let mn = Infinity, mi = Infinity;
+        for (const e of elig[r]) {
+          if (!alive[e]) continue;
+          if (D[last][e] < mn) mn = D[last][e];
+          if (entry[e] < 0) {
+            let x = D[last][e];
+            for (let o = 0; o < m; o++) if (o !== e && alive[o] && D[o][e] < x) x = D[o][e];
+            entry[e] = x;
+          }
+          if (entry[e] < mi) mi = entry[e];
+        }
+        if (mn > lb1) lb1 = mn;
+        rcost[r] = mi;
+      }
+      let lb2 = 0;
+      const open = [];
+      for (let r = 0; r < R; r++) if (!cnt[r]) open.push(r);
+      open.sort((a, b) => rcost[b] - rcost[a]);
+      const taken = [];
+      for (const r of open) {
+        if (elig[r].some(e => alive[e] && taken[e])) continue;
+        for (const e of elig[r]) if (alive[e]) taken[e] = true;
+        lb2 += rcost[r];
+      }
+      entry.fill(-1);
+      if (d + W * (path.length + kNeed) + Math.max(lb1, lb2) >= best - EPS) return;
+      const key = visited * 32 + last;
+      const seen = memo.get(key);
+      if (seen !== undefined && seen <= d + EPS) return;
+      memo.set(key, d);
+      const cands = [];
+      for (let e = 0; e < m; e++) if (alive[e] && addsNew(e)) cands.push(e);
+      cands.sort((a, b) => D[last][a] - D[last][b]);
+      for (const e of cands) {
+        path.push(e); visit(e);
+        dfs(e, visited | (1 << e), d + D[last][e]);
+        unvisit(e); path.pop();
+        if (aborted) return;
+      }
+    }
+    if (R && !aborted) dfs(S, 0, 0);
+
+    // Lay out the stops and give each requirement to the first stop on the route that can do it.
+    const ids = bestPath.map(i => rel[i]);
+    let prev = startXyz, total = 0;
+    const stops = ids.map(id => {
+      const e = data.engineers[id];
+      const leg = dist(prev, e.xyz);
+      total += leg; prev = e.xyz;
+      return { engineer: id, leg, cumulative: total, jobs: [] };
+    });
+    for (const r of usable) {
+      const i = ids.findIndex(id => r.eligible.includes(id));
+      if (i >= 0) stops[i].jobs.push(r);
+    }
+    return { stops, total, stopCost: P, minStops, optimal: !aborted, nodes, missing };
+  }
+
+  const api = { dist, bubbleBest, requiredGrade, requirements, solve };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.RouterEngine = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+{
+const DB = window.RouterData;
+const E = window.RouterEngine;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ly = x => (x >= 100 ? Math.round(x).toLocaleString('en-US') : x.toFixed(1)) + ' Ly';
+const STOPCOST = [0, 100, 250, 500, 750, 1000, 2500, Infinity];
+const KEY = 'elite-engineer-router.v1';
+const ENG = DB.engineers;
+const MOD = Object.fromEntries(DB.modules.map(m => [m.key, m]));
+
+// ---------- state, persisted in localStorage ----------
+const st = { enabled: new Set(ENG.map(e => e.id)), start: { name: 'Sol', xyz: [0, 0, 0] }, picks: {}, stopCost: 5 };
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!s) return;
+    if (Array.isArray(s.enabled)) st.enabled = new Set(s.enabled.filter(id => ENG[id]));
+    if (s.start && typeof s.start.name === 'string' && Array.isArray(s.start.xyz) && s.start.xyz.length === 3 && s.start.xyz.every(Number.isFinite)) st.start = { name: s.start.name.slice(0, 80), xyz: s.start.xyz };
+    if (s.picks && typeof s.picks === 'object') for (const [k, v] of Object.entries(s.picks)) if (MOD[k] && typeof v === 'string' && (v === '' || MOD[k].patterns.some(p => p.name === v))) st.picks[k] = v;
+    if (Number.isInteger(s.stopCost) && s.stopCost >= 0 && s.stopCost < STOPCOST.length) st.stopCost = s.stopCost;
+  } catch (e) { /* bad or blocked storage: keep defaults */ }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify({ enabled: [...st.enabled], start: st.start, picks: st.picks, stopCost: st.stopCost })); } catch (e) { /* storage unavailable */ }
+}
+
+// ---------- step 1: starting system ----------
+const SYSTEMS = new Map();
+for (const e of ENG) SYSTEMS.set(e.system.toLowerCase(), { name: e.system, xyz: e.xyz });
+$('systems').innerHTML = [...new Set(ENG.map(e => e.system))].sort().map(s => `<option value="${esc(s)}">`).join('');
+function startStatus(msg, cls) { const el = $('startstatus'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
+function showStart() {
+  $('start').value = st.start.name;
+  const [x, y, z] = st.start.xyz.map(v => Math.round(v * 100) / 100);
+  const where = `${x}, ${y}, ${z}`;
+  startStatus(st.start.name === st.start.xyz.join(', ') ? `Starting from coordinates ${where}` : `Starting from ${st.start.name} (${where})`, 'ok');
+}
+let lookupSeq = 0;
+async function setStart(raw) {
+  const name = raw.trim().slice(0, 80);
+  if (!name) return;
+  const nums = name.split(/[\s,\/]+/).filter(Boolean).map(Number);
+  if (nums.length === 3 && nums.every(Number.isFinite)) { st.start = { name: nums.join(', '), xyz: nums }; return done(); }
+  const local = SYSTEMS.get(name.toLowerCase());
+  if (local) { st.start = { name: local.name, xyz: local.xyz }; return done(); }
+  const seq = ++lookupSeq;
+  startStatus(`Looking up ${name} on EDSM…`);
+  try {
+    const r = await fetch('https://www.edsm.net/api-v1/system?showCoordinates=1&systemName=' + encodeURIComponent(name));
+    const j = await r.json();
+    if (seq !== lookupSeq) return;
+    const c = j && j.coords;
+    const xyz = c ? [Number(c.x), Number(c.y), Number(c.z)] : null;
+    if (!xyz || !xyz.every(Number.isFinite)) { startStatus(`EDSM doesn't know a system called "${name}". Check the spelling, or type coordinates as x, y, z.`, 'err'); return; }
+    st.start = { name: typeof j.name === 'string' ? j.name.slice(0, 80) : name, xyz };
+    done();
+  } catch (e) {
+    if (seq === lookupSeq) startStatus(`Couldn't reach EDSM to look up "${name}". Pick an engineer system, or type coordinates as x, y, z.`, 'err');
+  }
+  function done() { showStart(); save(); route(); }
+}
+$('startform').addEventListener('submit', e => { e.preventDefault(); setStart($('start').value); });
+$('start').addEventListener('change', () => setStart($('start').value));
+
+// ---------- step 2: engineers ----------
+function renderEngineers() {
+  $('engs').innerHTML = ['Bubble', 'Colonia'].map(reg => `<div><h3>${reg}</h3>` + ENG.filter(e => e.region === reg).map(e =>
+    `<label class="chk"><input type="checkbox" data-eng="${e.id}"${st.enabled.has(e.id) ? ' checked' : ''}><span>${esc(e.name)}<small>${esc(e.system)} · ${esc(e.base)}</small></span></label>`).join('') + '</div>').join('');
+  syncEngineers();
+}
+function syncEngineers() {
+  const n = st.enabled.size, b = ENG.filter(e => e.region === 'Bubble'), c = ENG.filter(e => e.region === 'Colonia');
+  const has = list => list.every(e => st.enabled.has(e.id));
+  const none = list => list.every(e => !st.enabled.has(e.id));
+  const cur = has(b) && has(c) ? 'all' : has(b) && none(c) ? 'Bubble' : has(c) && none(b) ? 'Colonia' : '';
+  for (const btn of $('preset').querySelectorAll('button')) btn.setAttribute('aria-pressed', String(btn.dataset.v === cur));
+  $('engcount').textContent = `${n} of ${ENG.length} engineers selected` + (cur ? '' : ' (custom)') + '. Untick the ones you haven\'t unlocked.';
+}
+$('preset').addEventListener('click', e => {
+  const v = e.target.closest('button') && e.target.closest('button').dataset.v;
+  if (!v) return;
+  st.enabled = new Set(ENG.filter(x => v === 'all' || x.region === v).map(x => x.id));
+  for (const cb of $('engs').querySelectorAll('input[data-eng]')) cb.checked = st.enabled.has(Number(cb.dataset.eng));
+  syncEngineers(); save(); renderModules(); route();
+});
+$('engs').addEventListener('change', e => {
+  const id = Number(e.target.dataset.eng);
+  if (!ENG[id]) return;
+  if (e.target.checked) st.enabled.add(id); else st.enabled.delete(id);
+  syncEngineers(); save(); renderModules(); route();
+});
+
+// ---------- step 3: modules ----------
+function reqText(m, pattern) {
+  const [r] = E.requirements(DB, [{ key: m.key, pattern }], st.enabled);
+  const names = r.eligible.map(id => ENG[id].name);
+  const bar = pattern ? `Needs G${r.grade}` + (r.grade < 5 ? (m.patterns.find(p => p.name === pattern).max === r.grade ? ' (this blueprint stops there)' : ' (best in the Bubble)') : '') : 'Any grade';
+  if (!names.length) {
+    const elsewhere = r.anywhere.map(id => ENG[id].name);
+    return { bad: true, text: `${bar}. None of your engineers can do this.` + (elsewhere.length ? ` ${elsewhere.join(', ')} can.` : '') };
+  }
+  return { bad: false, text: `${bar}: ${names.join(', ')}` };
+}
+function renderModules() {
+  const picked = Object.keys(st.picks).length;
+  $('modcount').textContent = picked ? `${picked} module${picked === 1 ? '' : 's'} selected` : 'Nothing selected yet';
+  $('mods').innerHTML = DB.categories.map(cat => {
+    const mods = DB.modules.filter(m => m.cat === cat);
+    const n = mods.filter(m => m.key in st.picks).length;
+    return `<div class="cat"><h3>${esc(cat)}<span>${n ? n + ' selected' : ''}</span></h3>` + mods.map(m => {
+      const on = m.key in st.picks;
+      let extra = '';
+      if (on) {
+        const v = st.picks[m.key];
+        const rq = reqText(m, v);
+        extra = `<div class="pat"><label class="lab" for="pat-${m.key}">Blueprint</label><select id="pat-${m.key}" data-pat="${m.key}">` +
+          `<option value=""${v === '' ? ' selected' : ''}>Any (experimental effect only)</option>` +
+          m.patterns.map(p => `<option value="${esc(p.name)}"${v === p.name ? ' selected' : ''}>${esc(p.name)}</option>`).join('') +
+          `</select></div><p class="req${rq.bad ? ' bad' : ''}">${esc(rq.text)}</p>`;
+      }
+      return `<div class="mod${on ? ' on' : ''}"><label class="chk"><input type="checkbox" data-mod="${m.key}"${on ? ' checked' : ''}><span>${esc(m.name)}</span></label>${extra}</div>`;
+    }).join('') + '</div>';
+  }).join('');
+}
+$('mods').addEventListener('change', e => {
+  const k = e.target.dataset.mod, p = e.target.dataset.pat;
+  if (k && MOD[k]) {
+    if (e.target.checked) st.picks[k] = MOD[k].patterns[0].name; else delete st.picks[k];
+  } else if (p && MOD[p]) {
+    st.picks[p] = e.target.value;
+  } else return;
+  const focusId = e.target.id || null, modKey = k;
+  save(); renderModules(); route();
+  const back = focusId ? $(focusId) : document.querySelector(`input[data-mod="${modKey}"]`);
+  if (back && back.focus) back.focus();
+});
+$('clearmods').addEventListener('click', () => { st.picks = {}; save(); renderModules(); route(); });
+
+function stopCostLabel() { const v = STOPCOST[st.stopCost]; return v === Infinity ? 'Any distance' : v === 0 ? 'Nothing (shortest route)' : v.toLocaleString('en-US') + ' Ly'; }
+$('stopcost').addEventListener('input', () => {
+  st.stopCost = Number($('stopcost').value);
+  $('stopcostout').textContent = stopCostLabel();
+  save(); route();
+});
+
+// ---------- the route ----------
+let plain = '';
+function route() {
+  const picks = DB.modules.filter(m => m.key in st.picks).map(m => ({ key: m.key, pattern: st.picks[m.key] }));
+  const reqs = E.requirements(DB, picks, st.enabled);
+  $('copied').textContent = ''; $('plain').hidden = true;
+  if (!picks.length) {
+    $('bigstops').textContent = '–'; $('bigdist').textContent = '–';
+    $('sub').textContent = `Starting from ${st.start.name}. Pick the modules you want engineered and the route appears here.`;
+    $('warn').hidden = true; $('cards').innerHTML = ''; $('actions').hidden = true; $('meta').textContent = '';
+    $('jump').hidden = true;
+    return;
+  }
+  const res = E.solve(DB, st.start.xyz, reqs, { stopCost: STOPCOST[st.stopCost] });
+  if (res.missing.length) {
+    $('warn').innerHTML = `<b>No engineer you've selected can do ${res.missing.length === 1 ? 'this module' : 'these modules'}, so ${res.missing.length === 1 ? 'it is' : 'they are'} left out of the route:</b><ul>` +
+      res.missing.map(r => `<li>${esc(r.name)}${r.pattern ? ' (' + esc(r.pattern) + ', G' + r.grade + ')' : ''}${r.anywhere.length ? ': ' + esc(r.anywhere.map(id => ENG[id].name).join(', ')) : ''}</li>`).join('') + '</ul>';
+    $('warn').hidden = false;
+  } else $('warn').hidden = true;
+  const n = res.stops.length;
+  $('bigstops').innerHTML = String(n);
+  $('bigdist').innerHTML = n ? esc(Math.round(res.total).toLocaleString('en-US')) + '<small>Ly</small>' : '0<small>Ly</small>';
+  const fewer = n > res.minStops ? ` ${res.minStops} engineer${res.minStops === 1 ? '' : 's'} could do it all, but that trip is longer than the stops it saves are worth (Tuning).` : '';
+  $('sub').textContent = n ? `From ${st.start.name}, ending at ${ENG[res.stops[n - 1].engineer].system}. Straight-line distance.${fewer}` : '';
+  $('cards').innerHTML = res.stops.map((s, i) => {
+    const e = ENG[s.engineer];
+    const jobs = s.jobs.map(r => {
+      const g = e.grades[r.key];
+      const what = r.pattern ? `${esc(r.pattern)} to G${r.grade}` : 'experimental effect';
+      return `<li>${esc(r.name)}: ${what} <span class="g">(G${g} here)</span></li>`;
+    }).join('');
+    return `<div class="card"><div class="qty">${i + 1}</div>` +
+      `<h3>${esc(e.name)}${e.region === 'Colonia' ? '<span class="reg">Colonia</span>' : ''}</h3>` +
+      `<div class="where"><b>${esc(e.system)}</b> · ${esc(e.base)} · <span class="leg">+${ly(s.leg)}</span>${i ? ` · ${ly(s.cumulative)} so far` : ''}</div>` +
+      `<ul class="jobs">${jobs}</ul></div>`;
+  }).join('');
+  $('actions').hidden = !n;
+  $('jump').hidden = false;
+  $('jump').innerHTML = `${n} engineer${n === 1 ? '' : 's'} · ${esc(Math.round(res.total).toLocaleString('en-US'))} Ly<span>View route ↓</span>`;
+  plain = `Engineer route from ${st.start.name}: ${n} engineer${n === 1 ? '' : 's'}, ${Math.round(res.total).toLocaleString('en-US')} Ly\n\n` + res.stops.map((s, i) => {
+    const e = ENG[s.engineer];
+    return `${i + 1}. ${e.system} - ${e.name} (${e.base}), ${ly(s.leg)}\n` + s.jobs.map(r => `   - ${r.name}: ${r.pattern ? `${r.pattern} to G${r.grade}` : 'experimental effect'}`).join('\n');
+  }).join('\n');
+  $('meta').textContent = res.optimal ? `Checked ${res.nodes.toLocaleString('en-US')} partial routes; this is the best one for your settings.` : `The search hit its limit after ${res.nodes.toLocaleString('en-US')} partial routes, so this is the best route found, not proven best.`;
+}
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(plain); $('copied').textContent = 'Copied.'; }
+  catch (e) { $('plain').textContent = plain; $('plain').hidden = false; $('copied').textContent = 'Copy blocked by the browser; select the text below.'; }
+});
+
+load();
+$('stopcost').value = String(st.stopCost);
+$('stopcostout').textContent = stopCostLabel();
+showStart();
+renderEngineers();
+renderModules();
+route();
+}
+</script>

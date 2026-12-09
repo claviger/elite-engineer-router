@@ -1,0 +1,11 @@
+{
+  "name": "elite-engineer-router",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plans the fewest engineers and shortest trip to engineer an Elite Dangerous ship.",
+  "license": "MIT",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node test/engine.js"
+  }
+}

@@ -46,6 +46,8 @@
   //   then the shortest route among those. Default 1000 Ly: inside the Bubble that is nearly always fewest
   //   engineers first, but it won't fly to Colonia just to save one stop.
   //
+  // opts.returnToStart makes it a loop: the route ends back at the start, and that last leg counts.
+  //
   // Phase 1 finds the minimum number of engineers that covers everything (exact set cover search).
   // Phase 2 finds the best route (at most that many engineers when stopCost is Infinity).
   //
@@ -55,6 +57,7 @@
     const P = opts.stopCost === undefined ? 1000 : Math.max(0, Number(opts.stopCost));
     const strict = P === Infinity, W = strict ? 0 : P;
     const maxNodes = opts.maxNodes || 3e6;
+    const ret = !!opts.returnToStart;
     const missing = reqs.filter(r => !r.eligible.length);
     const usable = reqs.filter(r => r.eligible.length);
 
@@ -73,6 +76,7 @@
     const D = pos.map(a => pos.map(b => dist(a, b)));
     const cover = rel.map(id => sets.map((s, ri) => (s.includes(id) ? ri : -1)).filter(x => x >= 0));
     const elig = sets.map(s => s.map(id => rel.indexOf(id)));
+    const H = pos.map((_, i) => (ret ? D[i][S] : 0)); // the leg home from each point (0 for a one-way trip)
 
     const cnt = new Int32Array(R);
     let uncovered = R;
@@ -113,7 +117,7 @@
         d += D[last][pick]; p.push(pick); visit(pick); used |= 1 << pick; last = pick;
       }
       for (const e of p) unvisit(e);
-      return { d, p };
+      return { d: d + H[last], p };
     }
 
     // Phase 1: the fewest engineers that cover everything. Branch on the requirement with the fewest options.
@@ -150,27 +154,34 @@
     const path = [];
     function dfs(last, visited, d) {
       if (uncovered === 0) {
-        const c = d + W * path.length;
+        const c = d + H[last] + W * path.length;
         if (c < best - EPS) { best = c; bestPath = path.slice(); }
         return;
       }
       if (++nodes > maxNodes) { aborted = true; return; }
-      // Engineers that could still be on a better route: going straight there must not already cost too much.
+      // Engineers that could still be on a better route: going straight there (and home, on a loop) must not
+      // already cost too much.
       const alive = new Uint8Array(m);
-      for (let e = 0; e < m; e++) alive[e] = !(visited & (1 << e)) && d + D[last][e] + W * (path.length + 1) < best - EPS ? 1 : 0;
+      let home = Infinity;
+      for (let e = 0; e < m; e++) {
+        alive[e] = !(visited & (1 << e)) && d + D[last][e] + H[e] + W * (path.length + 1) < best - EPS ? 1 : 0;
+        if (alive[e] && H[e] < home) home = H[e];
+      }
       const kNeed = stopsNeeded(alive);
       if (kNeed === Infinity || path.length + kNeed > cap) return;
       // Lower bounds on the rest of the distance.
-      // (1) The farthest uncovered requirement still needs at least one leg straight from here.
+      // (1) The farthest uncovered requirement still needs at least one leg straight from here (and, on a loop,
+      //     the way home from there).
       // (2) Uncovered requirements with no engineer in common each need their own stop, and every stop costs at
       //     least the shortest leg that could arrive there (from here or from another stop still to be made).
+      //     On a loop, add the shortest possible leg home from a stop still to be made.
       let lb1 = 0;
       for (let r = 0; r < R; r++) {
         if (cnt[r]) continue;
         let mn = Infinity, mi = Infinity;
         for (const e of elig[r]) {
           if (!alive[e]) continue;
-          if (D[last][e] < mn) mn = D[last][e];
+          if (D[last][e] + H[e] < mn) mn = D[last][e] + H[e];
           if (entry[e] < 0) {
             let x = D[last][e];
             for (let o = 0; o < m; o++) if (o !== e && alive[o] && D[o][e] < x) x = D[o][e];
@@ -181,7 +192,7 @@
         if (mn > lb1) lb1 = mn;
         rcost[r] = mi;
       }
-      let lb2 = 0;
+      let lb2 = ret ? home : 0;
       const open = [];
       for (let r = 0; r < R; r++) if (!cnt[r]) open.push(r);
       open.sort((a, b) => rcost[b] - rcost[a]);
@@ -192,7 +203,34 @@
         lb2 += rcost[r];
       }
       entry.fill(-1);
-      if (d + W * (path.length + kNeed) + Math.max(lb1, lb2) >= best - EPS) return;
+      // (3) Loops only: every stop still to be made has a leg in and a leg out, so the rest of the trip is at least
+      //     half of (each independent stop's two shortest possible legs + the shortest leg out of here + the
+      //     shortest leg home).
+      let lb3 = 0;
+      if (ret) {
+        let out = Infinity;
+        for (let e = 0; e < m; e++) if (alive[e] && D[last][e] < out) out = D[last][e];
+        const two = e => {
+          let a = D[last][e], b = D[e][S];
+          if (b < a) { const x = a; a = b; b = x; }
+          for (let o = 0; o < m; o++) {
+            if (o === e || !alive[o]) continue;
+            const x = D[o][e];
+            if (x < a) { b = a; a = x; } else if (x < b) b = x;
+          }
+          return a + b;
+        };
+        let sum = out + home;
+        const tk = [];
+        for (const r of open) {
+          if (elig[r].some(e => alive[e] && tk[e])) continue;
+          let mn = Infinity;
+          for (const e of elig[r]) if (alive[e]) { tk[e] = true; const x = two(e); if (x < mn) mn = x; }
+          sum += mn;
+        }
+        lb3 = sum / 2;
+      }
+      if (d + W * (path.length + kNeed) + Math.max(lb1, lb2, lb3) >= best - EPS) return;
       const key = visited * 32 + last;
       const seen = memo.get(key);
       if (seen !== undefined && seen <= d + EPS) return;
@@ -218,11 +256,13 @@
       total += leg; prev = e.xyz;
       return { engineer: id, leg, cumulative: total, jobs: [] };
     });
+    const returnLeg = ret && stops.length ? dist(prev, startXyz) : 0;
+    total += returnLeg;
     for (const r of usable) {
       const i = ids.findIndex(id => r.eligible.includes(id));
       if (i >= 0) stops[i].jobs.push(r);
     }
-    return { stops, total, stopCost: P, minStops, optimal: !aborted, nodes, missing };
+    return { stops, total, returnLeg, returnToStart: ret, stopCost: P, minStops, optimal: !aborted, nodes, missing };
   }
 
   const api = { dist, bubbleBest, requiredGrade, requirements, solve };

@@ -65,6 +65,8 @@ input[type=range]{width:100%;accent-color:var(--hud);height:28px}
 .warn ul{margin:6px 0 0;padding-left:20px}
 .cards{display:grid;gap:12px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px}
+.card.home{border-style:dashed}
+.card.home .qty{grid-row:span 2;font-size:32px}
 .card .qty{grid-row:span 3;font:700 40px/1 "Saira Condensed",sans-serif;color:var(--hud);min-width:1.4em;text-align:center;padding-top:2px}
 .card .where{font-size:14px;color:var(--mute)}
 .card .where b{color:var(--ink);font-weight:600}
@@ -114,6 +116,7 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
         </form>
         <datalist id="systems"></datalist>
         <p class="status" id="startstatus" role="status"></p>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" id="ret"><span>Return here at the end<small>Makes the route a loop. The trip home counts toward the distance, which can change which engineers it picks.</small></span></label>
         <p class="hint">Engineer systems are built in. Any other system is looked up on EDSM. Coordinates like <code>-9530, -910, 19810</code> work too.</p>
       </div>
     </section>
@@ -177,7 +180,7 @@ pre{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padd
     </div>
     <div>
       <h3>The route</h3>
-      <p>First it works out the fewest engineers that can cover every module, since one engineer often handles several. Then it finds the best order to visit them from your starting point, ending wherever the last one is. The Tuning slider sets how distance trades against extra stops.</p>
+      <p>First it works out the fewest engineers that can cover every module, since one engineer often handles several. Then it finds the best order to visit them from your starting point, ending wherever the last one is, or back where you started if you tick Return here at the end. The Tuning slider sets how distance trades against extra stops.</p>
       <p>Both steps are exact searches, not guesses: the route shown is the best possible for your settings. Each module is listed at the first stop on the route that can do it.</p>
       <p>Distances are straight-line light years between systems, the same figures edtools.cc/dist gives. Your real trip depends on your jump range and on how far each engineer's base is from the arrival star.</p>
     </div>
@@ -209,7 +212,7 @@ const ENG = DB.engineers;
 const MOD = Object.fromEntries(DB.modules.map(m => [m.key, m]));
 
 // ---------- state, persisted in localStorage ----------
-const st = { enabled: new Set(ENG.map(e => e.id)), start: { name: 'Sol', xyz: [0, 0, 0] }, picks: {}, stopCost: 5 };
+const st = { enabled: new Set(ENG.map(e => e.id)), start: { name: 'Sol', xyz: [0, 0, 0] }, ret: false, picks: {}, stopCost: 5 };
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -218,11 +221,12 @@ function load() {
     if (s.start && typeof s.start.name === 'string' && Array.isArray(s.start.xyz) && s.start.xyz.length === 3 && s.start.xyz.every(Number.isFinite)) st.start = { name: s.start.name.slice(0, 80), xyz: s.start.xyz };
     // 'g5' or 'exp'. Older saves stored a blueprint name ('' meant experimental only).
     if (s.picks && typeof s.picks === 'object') for (const [k, v] of Object.entries(s.picks)) if (MOD[k] && typeof v === 'string') st.picks[k] = v === 'exp' || v === '' ? 'exp' : 'g5';
+    if (typeof s.ret === 'boolean') st.ret = s.ret;
     if (Number.isInteger(s.stopCost) && s.stopCost >= 0 && s.stopCost < STOPCOST.length) st.stopCost = s.stopCost;
   } catch (e) { /* bad or blocked storage: keep defaults */ }
 }
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify({ enabled: [...st.enabled], start: st.start, picks: st.picks, stopCost: st.stopCost })); } catch (e) { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ enabled: [...st.enabled], start: st.start, ret: st.ret, picks: st.picks, stopCost: st.stopCost })); } catch (e) { /* storage unavailable */ }
 }
 
 // ---------- step 1: starting system ----------
@@ -262,6 +266,7 @@ async function setStart(raw) {
 }
 $('startform').addEventListener('submit', e => { e.preventDefault(); setStart($('start').value); });
 $('start').addEventListener('change', () => setStart($('start').value));
+$('ret').addEventListener('change', () => { st.ret = $('ret').checked; save(); route(); });
 
 // ---------- step 2: engineers ----------
 function renderEngineers() {
@@ -362,7 +367,7 @@ function route() {
     $('jump').hidden = true;
     return;
   }
-  const res = E.solve(DB, st.start.xyz, reqs, { stopCost: STOPCOST[st.stopCost] });
+  const res = E.solve(DB, st.start.xyz, reqs, { stopCost: STOPCOST[st.stopCost], returnToStart: st.ret });
   if (res.missing.length) {
     $('warn').innerHTML = `<b>No engineer you've selected can do ${res.missing.length === 1 ? 'this module' : 'these modules'}, so ${res.missing.length === 1 ? 'it is' : 'they are'} left out of the route:</b><ul>` +
       res.missing.map(r => `<li>${esc(r.name)}${r.g5 ? ' (G' + r.grade + ')' : ' (experimental)'}${r.anywhere.length ? ': ' + esc(r.anywhere.map(id => ENG[id].name).join(', ')) : ''}</li>`).join('') + '</ul>';
@@ -372,7 +377,8 @@ function route() {
   $('bigstops').innerHTML = String(n);
   $('bigdist').innerHTML = n ? esc(Math.round(res.total).toLocaleString('en-US')) + '<small>Ly</small>' : '0<small>Ly</small>';
   const fewer = n > res.minStops ? ` ${res.minStops} engineer${res.minStops === 1 ? '' : 's'} could do it all, but that trip is longer than the stops it saves are worth (Tuning).` : '';
-  $('sub').textContent = n ? `From ${st.start.name}, ending at ${ENG[res.stops[n - 1].engineer].system}. Straight-line distance.${fewer}` : '';
+  const trip = st.ret ? `Round trip from ${st.start.name}.` : `From ${st.start.name}, ending at ${ENG[res.stops[n - 1].engineer].system}.`;
+  $('sub').textContent = n ? `${trip} Straight-line distance.${fewer}` : '';
   $('cards').innerHTML = res.stops.map((s, i) => {
     const e = ENG[s.engineer];
     const jobs = s.jobs.map(r => {
@@ -384,14 +390,15 @@ function route() {
       `<h3>${esc(e.name)}${e.region === 'Colonia' ? '<span class="reg">Colonia</span>' : ''}</h3>` +
       `<div class="where"><b>${esc(e.system)}</b> · ${esc(e.base)} · <span class="leg">+${ly(s.leg)}</span>${i ? ` · ${ly(s.cumulative)} so far` : ''}</div>` +
       `<ul class="jobs">${jobs}</ul></div>`;
-  }).join('');
+  }).join('') + (st.ret && n ? `<div class="card home"><div class="qty">⌂</div><h3>Back to ${esc(st.start.name)}</h3>` +
+    `<div class="where"><span class="leg">+${ly(res.returnLeg)}</span> · ${ly(res.total)} total</div></div>` : '');
   $('actions').hidden = !n;
   $('jump').hidden = false;
   $('jump').innerHTML = `${n} engineer${n === 1 ? '' : 's'} · ${esc(Math.round(res.total).toLocaleString('en-US'))} Ly<span>View route ↓</span>`;
   plain = `Engineer route from ${st.start.name}: ${n} engineer${n === 1 ? '' : 's'}, ${Math.round(res.total).toLocaleString('en-US')} Ly\n\n` + res.stops.map((s, i) => {
     const e = ENG[s.engineer];
     return `${i + 1}. ${e.system} - ${e.name} (${e.base}), ${ly(s.leg)}\n` + s.jobs.map(r => `   - ${r.name}: ${r.g5 ? `G${r.grade}` : 'experimental effect'}`).join('\n');
-  }).join('\n');
+  }).join('\n') + (st.ret && n ? `\nBack to ${st.start.name}, ${ly(res.returnLeg)}` : '');
   $('meta').textContent = res.optimal ? `Checked ${res.nodes.toLocaleString('en-US')} partial routes; this is the best one for your settings.` : `The search hit its limit after ${res.nodes.toLocaleString('en-US')} partial routes, so this is the best route found, not proven best.`;
 }
 $('copy').addEventListener('click', async () => {
@@ -401,6 +408,7 @@ $('copy').addEventListener('click', async () => {
 
 load();
 $('stopcost').value = String(st.stopCost);
+$('ret').checked = st.ret;
 $('stopcostout').textContent = stopCostLabel();
 showStart();
 renderEngineers();

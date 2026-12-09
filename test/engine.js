@@ -57,14 +57,18 @@ t('missing requirements are reported, not routed', () => {
 });
 
 // Brute force: every ordered subset of the relevant engineers. Returns the best { k, d } for the stop cost.
-function brute(start, reqs, P) {
+function brute(start, reqs, P, ret = false) {
   const ok = reqs.filter(r => r.eligible.length);
   const rel = [...new Set(ok.flatMap(r => r.eligible))];
   let best = { k: Infinity, d: Infinity, c: Infinity };
   const better = (k, d) => (P === Infinity ? k < best.k || (k === best.k && d < best.d - 1e-9) : d + P * k < best.c - 1e-9);
   const rec = (path, d, last) => {
     if (P !== Infinity && d + P * path.length >= best.c) return;
-    if (ok.every(r => r.eligible.some(id => path.includes(id)))) { if (better(path.length, d)) best = { k: path.length, d, c: d + P * path.length }; return; }
+    if (ok.every(r => r.eligible.some(id => path.includes(id)))) {
+      const dd = d + (ret ? E.dist(last, start) : 0);
+      if (better(path.length, dd)) best = { k: path.length, d: dd, c: dd + P * path.length };
+      return;
+    }
     if (P === Infinity && path.length >= best.k) return;
     for (const id of rel) if (!path.includes(id)) rec([...path, id], d + E.dist(last, data.engineers[id].xyz), data.engineers[id].xyz);
   };
@@ -73,7 +77,7 @@ function brute(start, reqs, P) {
 }
 
 t('solver matches brute force on random cases, several stop costs', () => {
-  let seed = 12345, checked = 0, differ = 0;
+  let seed = 12345, checked = 0, differ = 0, loopDiffers = 0;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const keys = data.modules.map(m => m.key);
   for (let i = 0; i < 600; i++) {
@@ -103,8 +107,22 @@ t('solver matches brute force on random cases, several stop costs', () => {
     }
     assert(ks[Infinity] <= ks[1000] && ks[1000] <= ks[150] && ks[150] <= ks[0]);
     if (ks[Infinity] < ks[0]) differ++;
+    // Round trips: same check with the leg home counted.
+    let oneWaySet = '';
+    for (const ret of [false, true]) for (const P of [Infinity, 1000, 0]) {
+      const res = E.solve(data, start, reqs, { stopCost: P, returnToStart: ret });
+      const b = brute(start, reqs, P, ret);
+      const cost = (k, d) => (P === Infinity ? d : d + P * k);
+      assert(res.optimal);
+      assert(Math.abs(cost(res.stops.length, res.total) - cost(b.k, b.d)) < 1e-6, `case ${i} ret=${ret} P=${P}: solver ${res.stops.length}/${res.total} vs brute ${b.k}/${b.d}`);
+      if (res.stops.length) assert(Math.abs(res.returnLeg - (ret ? E.dist(data.engineers[res.stops.at(-1).engineer].xyz, start) : 0)) < 1e-9);
+      if (P === 1000) {
+        const set = res.stops.map(s => s.engineer).sort().join(',');
+        if (!ret) oneWaySet = set; else if (set !== oneWaySet) loopDiffers++;
+      }
+    }
   }
-  console.log(`   ${checked} cases checked, ${differ} where fewest-engineers visits fewer than shortest-distance`);
+  console.log(`   ${checked} cases checked, ${differ} where fewest-engineers visits fewer than shortest-distance, ${loopDiffers} where a round trip picks different engineers`);
   assert(checked > 150);
 });
 
@@ -127,13 +145,23 @@ t('stop cost 1000 picks one engineer over two nearby ones in the Bubble', () => 
   assert.deepStrictEqual(r.stops.map(x => data.engineers[x.engineer].name), ['Lei Cheung']);
 });
 
+t('round trip: total includes the leg home and the route is still optimal', () => {
+  const reqs = E.requirements(data, [{ key: 'fsd', g5: true }], all);
+  const r = E.solve(data, [0, 0, 0], reqs, { returnToStart: true });
+  const d = E.dist([0, 0, 0], eng('Felicity Farseer').xyz);
+  assert.strictEqual(data.engineers[r.stops[0].engineer].name, 'Felicity Farseer');
+  assert(Math.abs(r.returnLeg - d) < 1e-9 && Math.abs(r.total - 2 * d) < 1e-9);
+  const none = E.solve(data, [0, 0, 0], [], { returnToStart: true });
+  assert.strictEqual(none.total, 0); assert.strictEqual(none.returnLeg, 0);
+});
+
 t('big case finishes in time: every module at G5, all engineers', () => {
   const picks = data.modules.map(m => ({ key: m.key, g5: true }));
-  for (const P of [Infinity, 1000, 250, 0]) {
+  for (const [P, ret] of [[Infinity, false], [1000, false], [0, false], [1000, true], [0, true]]) {
     const t0 = Date.now();
-    const res = E.solve(data, [0, 0, 0], E.requirements(data, picks, all), { stopCost: P });
+    const res = E.solve(data, [0, 0, 0], E.requirements(data, picks, all), { stopCost: P, returnToStart: ret });
     const ms = Date.now() - t0;
-    console.log(`   stopCost ${P}: ${res.stops.length} stops (min ${res.minStops}), ${res.total.toFixed(1)} Ly, ${res.nodes} nodes, ${ms} ms, optimal=${res.optimal}`);
+    console.log(`   stopCost ${P}${ret ? ' loop' : ''}: ${res.stops.length} stops (min ${res.minStops}), ${res.total.toFixed(1)} Ly, ${res.nodes} nodes, ${ms} ms, optimal=${res.optimal}`);
     assert(ms < 8000);
   }
 });

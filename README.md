@@ -19,6 +19,8 @@ Your engineer list, modules, starting system and tuning are saved in that browse
 
 Type your starting system. The 25 engineer systems are built in. Any other system name is looked up on [EDSM](https://www.edsm.net/), which needs a connection. You can also type coordinates as `x, y, z`.
 
+Tick **Return here at the end** if you're coming back. The route becomes a loop and the trip home counts toward the distance, so it can pick different engineers, not just a different order. From Sol with Bubble engineers, for example, Plasma Accelerator G5 + FSD G5 one way is Bill Turner then Elvira Martuuk, ending out in Khun. As a loop it's Bill Turner then Felicity Farseer, who's closer to home.
+
 ### 2. Engineers you can use
 
 Everyone is ticked by default. Untick the engineers you haven't unlocked. **Bubble** and **Colonia** are shortcuts that select every engineer in one region and none in the other.
@@ -44,7 +46,7 @@ Colonia engineers count whenever they meet the same bar.
 
 ### The route
 
-Each stop shows the engineer, system, base, how far that leg is, and which of your modules to do there. A module goes to the first stop on the route that can do it. The trip ends wherever the last engineer is; you don't come back.
+Each stop shows the engineer, system, base, how far that leg is, and which of your modules to do there. A module goes to the first stop on the route that can do it. Without **Return here at the end**, the trip ends wherever the last engineer is. With it, a last card shows the leg home.
 
 **Tuning: "One fewer engineer is worth"** sets how distance trades against extra stops. The route minimizes `distance + (that many Ly × engineers visited)`.
 
@@ -89,7 +91,7 @@ npm test
 
 1. Requirements that have the same set of eligible engineers are merged, and a requirement whose set contains another's is dropped, since covering the smaller set covers it.
 2. Phase 1 finds the minimum number of engineers that covers everything, with a branch and bound set cover search.
-3. Phase 2 is a depth-first branch and bound over routes. Every step must cover something new: distances are straight-line, so the triangle inequality holds and a stop that adds nothing never helps. It prunes with two distance lower bounds (the farthest uncovered requirement from the current position, and a sum over requirements that share no engineers), a lower bound on stops still needed, a memo on (engineers visited, current engineer), and by dropping any engineer that's already too far away to be on a better route.
+3. Phase 2 is a depth-first branch and bound over routes (open, or closed back to the start for a round trip). Every step must cover something new: distances are straight-line, so the triangle inequality holds and a stop that adds nothing never helps. It prunes with two distance lower bounds (the farthest uncovered requirement from the current position, and a sum over requirements that share no engineers), a lower bound on stops still needed, for round trips a bound from every remaining stop needing a leg in and a leg out, a memo on (engineers visited, current engineer), and by dropping any engineer that's already too far away to be on a better route.
 
 The tests compare it against brute force on several hundred random cases at four stop-cost settings. The worst case I could build, every module type with all 25 engineers, finishes in about 1.5 seconds. If the search ever hits its node limit, the page says the route is the best found rather than the proven best.
 
